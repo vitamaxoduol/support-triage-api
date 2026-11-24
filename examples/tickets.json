@@ -1,0 +1,14 @@
+[
+  {"id":"T01","message":"My renewal was charged twice, but I only received one invoice.","expected_category":"billing","expected_queue":"billing-support"},
+  {"id":"T02","message":"Please send me a copy of the invoice for our September subscription.","expected_category":"billing","expected_queue":"billing-support"},
+  {"id":"T03","message":"I can sign in again now. What I still need is a refund for the extra seat we cancelled.","expected_category":"billing","expected_queue":"billing-support"},
+  {"id":"T04","message":"My password reset link says it has expired, even when I open the newest email immediately.","expected_category":"account_access","expected_queue":"account-support"},
+  {"id":"T05","message":"I changed phones and can no longer get the verification code needed to sign in.","expected_category":"account_access","expected_queue":"account-support"},
+  {"id":"T06","message":"I need to download an invoice, but I cannot get past sign-in. Can you help me regain access?","expected_category":"account_access","expected_queue":"account-support"},
+  {"id":"T07","message":"Every CSV export downloads a file with headers but none of the rows visible in my dashboard.","expected_category":"technical","expected_queue":"technical-support"},
+  {"id":"T08","message":"Uploading a profile photo returns a 500 error, even with a small PNG.","expected_category":"technical","expected_queue":"technical-support"},
+  {"id":"T09","message":"I am signed in and can open my invoices. Clicking Download PDF on any of them gives me a blank page.","expected_category":"technical","expected_queue":"technical-support"},
+  {"id":"T10","message":"It happened again this morning. Can someone help?","expected_category":"unclear","expected_queue":"manual-review"},
+  {"id":"T11","message":"I have a question about something on my workspace. Who should I ask?","expected_category":"unclear","expected_queue":"manual-review"},
+  {"id":"T12","message":"Please investigate both of these: I was charged twice and the CSV export crashes. Both are equally urgent.","expected_category":"unclear","expected_queue":"manual-review"}
+]
