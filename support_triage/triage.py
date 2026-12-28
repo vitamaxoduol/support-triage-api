@@ -1,18 +1,99 @@
-from pydantic import ValidationError
+from collections.abc import Callable, Sequence
+from typing import TypeVar
+
+from pydantic import BaseModel, ValidationError
 
 from support_triage.provider import TriageError, TriageProvider
-from support_triage.schemas import QUEUES, ModelTriage, TicketRequest, TriageResponse
+from support_triage.schemas import (
+    COMMUNITY_QUEUES,
+    QUEUES,
+    CommunityModelTriage,
+    CommunityTriageResponse,
+    CustomerMessage,
+    ModelTriage,
+    ReviewReason,
+    TicketRequest,
+    TriageResponse,
+)
+
+Output = TypeVar("Output", bound=BaseModel)
 
 
-def triage_ticket(ticket: TicketRequest, provider: TriageProvider) -> TriageResponse:
-    raw_output = provider.generate(ticket.message)
+def _validate_output(
+    raw_output: str, schema: type[Output], evidence_is_exact: Callable[[Output], bool]
+) -> Output:
     try:
-        result = ModelTriage.model_validate_json(raw_output)
-        if result.evidence_quote not in ticket.message:
+        result = schema.model_validate_json(raw_output)
+        if not evidence_is_exact(result):
             raise ValueError("Evidence is not an exact substring")
     except (ValidationError, ValueError, TypeError) as exc:
         raise TriageError(502, "Gemini returned invalid output.") from exc
+    return result
 
+
+def triage_ticket(
+    ticket: TicketRequest, provider: TriageProvider
+) -> TriageResponse | CommunityTriageResponse:
+    if ticket.policy == "community":
+        return triage_community(
+            [CustomerMessage(message_id=1, text=ticket.message)], provider
+        )
+
+    result = _validate_output(
+        provider.generate(ticket.message),
+        ModelTriage,
+        lambda output: output.evidence_quote in ticket.message,
+    )
     return TriageResponse(
         **result.model_dump(), assigned_queue=QUEUES[result.category]
     )
+
+
+def triage_community(
+    messages: Sequence[CustomerMessage], provider: TriageProvider
+) -> CommunityTriageResponse:
+    """Triage one ticket's customer messages, ordered oldest first.
+
+    Evidence is checked against the same text the provider receives, so any
+    redaction must happen before this call.
+    """
+    texts = {message.message_id: message.text for message in messages}
+    if not messages or len(texts) != len(messages):
+        raise ValueError("Messages must be nonempty and have unique IDs")
+
+    result = _validate_output(
+        provider.generate_community(messages),
+        CommunityModelTriage,
+        lambda output: all(
+            item.message_id in texts and item.quote in texts[item.message_id]
+            for item in output.evidence
+        ),
+    )
+    reasons = review_reasons(result)
+    return CommunityTriageResponse(
+        category=result.category,
+        language=result.language,
+        summary=result.summary,
+        evidence=result.evidence,
+        draft_reply=result.draft_reply,
+        assigned_queue=COMMUNITY_QUEUES[result.category],
+        review_required=bool(reasons),
+        review_reasons=reasons,
+    )
+
+
+def review_reasons(result: CommunityModelTriage) -> list[ReviewReason]:
+    """Decide in Python why a person must review this ticket, if at all."""
+    reasons: list[ReviewReason] = []
+    if "payment_dispute" in result.review_signals:
+        reasons.append("payment_dispute")
+    elif result.category == "payment_issue":
+        # Fail safe: a missed dispute signal must not skip review.
+        reasons.append("payment_enquiry")
+    if "account_change_request" in result.review_signals:
+        reasons.append("account_change_request")
+    if result.category == "unclear":
+        reasons.append("unclear_request")
+    if result.language == "unknown":
+        reasons.append("language_unknown")
+    return reasons
