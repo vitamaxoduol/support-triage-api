@@ -1,0 +1,20 @@
+[
+  {"id":"C01","language":"en","messages":["I haven’t received my payment yet."],"expected_category":"payment_issue","expected_queue":"payments-support","expected_review":true},
+  {"id":"C02","language":"sw","messages":["Bado sijapokea malipo yangu."],"expected_category":"payment_issue","expected_queue":"payments-support","expected_review":true},
+  {"id":"C03","language":"mixed","messages":["Payment yangu bado haijaingia kwa M-Pesa."],"expected_category":"payment_issue","expected_queue":"payments-support","expected_review":true},
+  {"id":"C04","language":"en","messages":["I registered, but I can't sign in to my account."],"expected_category":"account_access","expected_queue":"account-support","expected_review":false},
+  {"id":"C05","language":"sw","messages":["Nilisajiliwa lakini siwezi kuingia kwenye akaunti."],"expected_category":"account_access","expected_queue":"account-support","expected_review":false},
+  {"id":"C06","language":"mixed","messages":["Nimesahau password yangu na siwezi ku-login."],"expected_category":"account_access","expected_queue":"account-support","expected_review":false},
+  {"id":"C07","language":"en","messages":["The app closes every time I try to upload my document."],"expected_category":"technical","expected_queue":"technical-support","expected_review":false},
+  {"id":"C08","language":"sw","messages":["Programu inajifunga kila ninapojaribu kupakia hati yangu."],"expected_category":"technical","expected_queue":"technical-support","expected_review":false},
+  {"id":"C09","language":"mixed","messages":["Niki-upload document, app inafunga."],"expected_category":"technical","expected_queue":"technical-support","expected_review":false},
+  {"id":"C10","language":"en","messages":["Please help me."],"expected_category":"unclear","expected_queue":"manual-review","expected_review":true},
+  {"id":"C11","language":"sw","messages":["Naomba msaada."],"expected_category":"unclear","expected_queue":"manual-review","expected_review":true},
+  {"id":"C12","language":"mixed","messages":["Hello, nina swali kuhusu ile issue ya jana."],"expected_category":"unclear","expected_queue":"manual-review","expected_review":true},
+  {"id":"C13","language":"mixed","messages":["App inaonyesha error nikifungua page ya payments, kwa hivyo siwezi kuona kama pesa imeingia."],"expected_category":"technical","expected_queue":"technical-support","expected_review":false},
+  {"id":"C14","language":"sw","messages":["Nimebadilisha nambari ya simu. Naomba mbadilishe nambari iliyo kwenye akaunti yangu."],"expected_category":"account_access","expected_queue":"account-support","expected_review":true},
+  {"id":"C15","language":"sw","messages":["Bado sijapokea malipo yangu, na pia programu inajifunga nikipakia hati. Yote mawili ni ya dharura."],"expected_category":"unclear","expected_queue":"manual-review","expected_review":true},
+  {"id":"C16","language":"en","messages":["When will the March cash transfer be sent?"],"expected_category":"payment_issue","expected_queue":"payments-support","expected_review":true},
+  {"id":"C17","language":"mixed","messages":["Payment yangu bado haijaingia kwa M-Pesa.","Nimepata payment, asante. Lakini niki-download statement, app inaonyesha blank page."],"expected_category":"technical","expected_queue":"technical-support","expected_review":false},
+  {"id":"C18","language":"sw","messages":["Bado sijapokea malipo yangu.","Kuna habari yoyote mpya?"],"expected_category":"payment_issue","expected_queue":"payments-support","expected_review":true}
+]
