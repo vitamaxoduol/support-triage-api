@@ -73,7 +73,8 @@ def test_structured_sdk_request(client, sdk, monkeypatch, model_output):
     assert kwargs["model"] == "configured-flash"
     assert kwargs["contents"] == message
     assert message not in kwargs["config"].system_instruction
-    assert kwargs["config"].response_schema is ModelTriage
+    assert kwargs["config"].response_schema is None  # Gemini rejects our schemas there.
+    assert kwargs["config"].response_json_schema == ModelTriage.model_json_schema()
     assert kwargs["config"].response_mime_type == "application/json"
     options = constructor.call_args.kwargs["http_options"]
     assert options.timeout == 30_000

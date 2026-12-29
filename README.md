@@ -235,8 +235,9 @@ TEST_DATABASE_URL=postgresql://triage:triage-local-only@127.0.0.1:5433/triage \
 ```
 
 Verification on **2026-12-29**: **170 tests passed** with PostgreSQL 16; without
-a database, 124 passed and 46 were skipped. The conversation prompt **has not been
-run against Gemini**, so its routing quality is unmeasured.
+a database, 124 passed and 46 were skipped. The live demo (5 calls) matched
+every expected queue once on `gemini-3.5-flash-lite`. That is a smoke check, **not an
+accuracy measurement**.
 
 
 The default model ID is `gemini-3.8-flash`, configurable using `GEMINI_MODEL`.
@@ -295,8 +296,8 @@ labels were written with AI assistance and still need review by a fluent
 Kiswahili speaker.
 
 Verification on **2026-12-25**: all **117 offline tests passed**, including the
-original 52 unchanged. **The community policy has not been run against Gemini**,
-so its routing, language detection and Kiswahili drafts are unmeasured.
+original 52 unchanged. **The 18 community cases have not been run against
+Gemini**, so its routing, language detection and Kiswahili drafts are unmeasured.
 
 ## Code map
 

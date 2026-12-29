@@ -186,7 +186,8 @@ class GeminiProvider:
                     config=types.GenerateContentConfig(
                         system_instruction=system_instruction,
                         response_mime_type="application/json",
-                        response_schema=response_schema,
+                        # Not response_schema: Gemini rejects additionalProperties there.
+                        response_json_schema=response_schema.model_json_schema(),
                     ),
                 )
                 # Independently validate raw JSON, even if the SDK parsed it.
