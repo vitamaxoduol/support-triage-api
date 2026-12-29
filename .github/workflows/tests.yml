@@ -1,9 +1,24 @@
-name: Offline tests
+name: Tests
 on: [push, pull_request]
 
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: triage
+          POSTGRES_PASSWORD: triage-ci-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U triage"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    env:
+      TEST_DATABASE_URL: postgresql://triage:triage-ci-only@127.0.0.1:5432/triage
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

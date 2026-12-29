@@ -40,8 +40,10 @@ Run the offline tests:
 python -m pytest
 ```
 
-The suite removes API keys and blocks network sockets; Unix sockets remain
+The suite removes API keys and blocks Python network sockets; Unix sockets remain
 available for the in-process TestClient's event loop. No Gemini calls are made.
+Tests for [stored conversations](#stored-conversations) are skipped unless
+`TEST_DATABASE_URL` is set.
 
 Start the server:
 
@@ -95,7 +97,8 @@ Unexpected output fields are rejected, including a model-supplied queue.
 | Status | Meaning |
 | --- | --- |
 | 422 | Invalid request, including an unknown policy |
-| 503 | Missing credentials or exhausted Gemini quota/rate limit |
+| 401 / 404 / 409 | Stored tickets only: bad token, unknown ticket, reused key |
+| 503 | Missing credentials, exhausted Gemini quota/rate limit, or unavailable storage |
 | 504 | Gemini timeout |
 | 502 | Malformed output or another upstream failure, including rejected credentials |
 
@@ -157,10 +160,83 @@ draft is for staff, who decide eligibility, payments and account changes.
 Account change requests depend on the model noticing them; there is no fallback
 rule for a missed one.
 
-The endpoint takes one message and stores nothing. Internally,
-`triage_community` accepts one ticket's ordered, numbered messages, and evidence
-must match the exact message it cites. That is the entry point for future
-conversation history.
+`/tickets/triage` takes one message and stores nothing. To keep a conversation,
+create a ticket with `"policy": "community"` as described next.
+
+## Stored conversations
+
+“Any update?” means nothing alone. On a stored ticket it continues the last
+unresolved issue, and the decision cites the earlier message that explains it.
+
+Start the local database, set two values in `.env`, and create the tables:
+
+```bash
+docker compose up -d --wait db
+# In .env, copy DATABASE_URL from .env.example and set STAFF_API_TOKEN
+# to the output of: openssl rand -hex 32
+alembic upgrade head
+```
+
+Replay the four-message example, a control ticket, and a delayed model reply:
+
+```bash
+python -m support_triage.demo          # simulated replies, no Gemini calls
+python -m support_triage.demo --live   # 5 Gemini calls
+```
+
+The same flow over HTTP, with the server running:
+
+```bash
+TOKEN='<your STAFF_API_TOKEN>'
+curl -s http://127.0.0.1:8000/tickets \
+  -H "Authorization: Bearer $TOKEN" -H 'Idempotency-Key: demo-1' \
+  -H 'Content-Type: application/json' \
+  -d '{"message":"I cannot get past sign-in. Can you help?"}'
+
+ID='<ticket_id from the response>'
+curl -s http://127.0.0.1:8000/tickets/$ID/messages \
+  -H "Authorization: Bearer $TOKEN" -H 'Idempotency-Key: demo-2' \
+  -H 'Content-Type: application/json' -d '{"message":"Any update?"}'
+
+curl -s http://127.0.0.1:8000/tickets/$ID -H "Authorization: Bearer $TOKEN"
+```
+
+| Method and path | Behavior |
+| --- | --- |
+| `POST /tickets` | Create a ticket from its first message. `policy` is fixed for its life. |
+| `POST /tickets/{id}/messages` | Add a customer reply and analyze the whole conversation. |
+| `GET /tickets/{id}` | Return messages, current queue, state and every applied decision. |
+
+All three need the shared `STAFF_API_TOKEN`. It is a prototype credential: it
+does not identify individual staff. Both writes need an `Idempotency-Key` header.
+
+- **Repeated requests:** the same key and body returns the ticket's current state
+  with 200 and adds nothing. The same key with a different body returns 409.
+- **Failed analysis:** the message is saved, the last queue is kept, and the error
+  includes the `ticket_id`. Repeat the request with the same key to retry.
+- **Interrupted analysis:** after 60 seconds, the same key can take over an
+  attempt that never finished. Sending a new message also recovers the ticket.
+- **Late results:** a result is applied only if its ticket version and attempt are
+  still current. Otherwise it is discarded and the response has
+  `"superseded": true` with the latest state.
+
+`routing_state` is `pending`, `routed` or `failed`. While it is not `routed`,
+`assigned_queue` is the last applied queue and the decision fields are null.
+A deliberate manual review is `routed` to `manual-review`, never `failed`.
+
+Message text is stored and sent to Gemini unredacted, so use fictional data only.
+
+Run every test, including those for PostgreSQL. Each run creates and drops its
+own temporary database:
+
+```bash
+TEST_DATABASE_URL=postgresql://triage:triage-local-only@127.0.0.1:5433/triage \
+  python -m pytest
+```
+
+Verification on **2026-12-29**: **170 tests passed** with PostgreSQL 16; without
+a database, 124 passed and 46 were skipped. The conversation prompt **has not been
+run against Gemini**, so its routing quality is unmeasured.
 
 
 The default model ID is `gemini-3.8-flash`, configurable using `GEMINI_MODEL`.
@@ -228,9 +304,13 @@ so its routing, language detection and Kiswahili drafts are unmeasured.
 - `support_triage/schemas.py`: request/output schemas and fixed queue mappings.
 - `support_triage/provider.py`: lazy Gemini calls, prompts, timeout, safe errors.
 - `support_triage/triage.py`: shared output validation, queue assignment, review rules.
+- `support_triage/ticket_routes.py`: stored-ticket endpoints and staff token.
+- `support_triage/tickets.py`: conversation workflow, retries and stale results.
+- `support_triage/database.py`, `migrations/`: tables and Alembic migration.
+- `support_triage/demo.py`: conversation demo.
 - `support_triage/evaluate.py`: evaluation command.
-- `tests/`: offline endpoint, community policy, SDK adapter, and evaluation tests.
+- `tests/`: offline endpoint, community policy, SDK adapter and evaluation tests, plus PostgreSQL conversation tests.
 
-Dependencies are pinned in `requirements.txt`. GitHub Actions runs the offline
-suite on Python 3.12. V1 has one business endpoint and no database, frontend,
-authentication, deployment, or help-desk integrations.
+Dependencies are pinned in `requirements.txt`. GitHub Actions runs the full suite
+on Python 3.12 with PostgreSQL 16. There is no frontend, per-person login,
+deployment, or help-desk integration.
