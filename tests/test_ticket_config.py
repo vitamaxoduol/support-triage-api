@@ -58,7 +58,8 @@ def test_conversation_request_sends_ordered_messages_only(monkeypatch):
     ]
     assert kwargs["config"].system_instruction == CONVERSATION_SYSTEM_INSTRUCTION
     assert kwargs["config"].system_instruction != COMMUNITY_SYSTEM_INSTRUCTION
-    assert kwargs["config"].response_schema is ConversationModelTriage
+    assert kwargs["config"].response_schema is None  # Gemini rejects our schemas there.
+    assert kwargs["config"].response_json_schema == ConversationModelTriage.model_json_schema()
 
 
 @pytest.mark.parametrize("raw", ["postgres://u:p@h/d", "postgresql://u:p@h/d",
