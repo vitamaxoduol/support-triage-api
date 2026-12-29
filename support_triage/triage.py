@@ -9,7 +9,9 @@ from support_triage.schemas import (
     QUEUES,
     CommunityModelTriage,
     CommunityTriageResponse,
+    ConversationModelTriage,
     CustomerMessage,
+    Evidence,
     ModelTriage,
     ReviewReason,
     TicketRequest,
@@ -49,6 +51,32 @@ def triage_ticket(
     )
 
 
+def _texts_by_id(messages: Sequence[CustomerMessage]) -> dict[int, str]:
+    texts = {message.message_id: message.text for message in messages}
+    if not messages or len(texts) != len(messages):
+        raise ValueError("Messages must be nonempty and have unique IDs")
+    return texts
+
+
+def _quotes_match(evidence: Sequence[Evidence], texts: dict[int, str]) -> bool:
+    return all(
+        item.message_id in texts and item.quote in texts[item.message_id]
+        for item in evidence
+    )
+
+
+def triage_conversation(
+    messages: Sequence[CustomerMessage], provider: TriageProvider
+) -> ConversationModelTriage:
+    """Triage one standard-policy ticket's messages, ordered oldest first."""
+    texts = _texts_by_id(messages)
+    return _validate_output(
+        provider.generate_conversation(messages),
+        ConversationModelTriage,
+        lambda output: _quotes_match(output.evidence, texts),
+    )
+
+
 def triage_community(
     messages: Sequence[CustomerMessage], provider: TriageProvider
 ) -> CommunityTriageResponse:
@@ -57,17 +85,11 @@ def triage_community(
     Evidence is checked against the same text the provider receives, so any
     redaction must happen before this call.
     """
-    texts = {message.message_id: message.text for message in messages}
-    if not messages or len(texts) != len(messages):
-        raise ValueError("Messages must be nonempty and have unique IDs")
-
+    texts = _texts_by_id(messages)
     result = _validate_output(
         provider.generate_community(messages),
         CommunityModelTriage,
-        lambda output: all(
-            item.message_id in texts and item.quote in texts[item.message_id]
-            for item in output.evidence
-        ),
+        lambda output: _quotes_match(output.evidence, texts),
     )
     reasons = review_reasons(result)
     return CommunityTriageResponse(

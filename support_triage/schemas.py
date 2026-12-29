@@ -1,4 +1,6 @@
+from datetime import datetime
 from typing import Annotated, Literal
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
@@ -38,13 +40,16 @@ COMMUNITY_QUEUES: dict[CommunityCategory, CommunityQueue] = {
 }
 
 
+MessageText = Annotated[
+    str,
+    StringConstraints(strict=True, strip_whitespace=True, min_length=1, max_length=5000),
+]
+
+
 class TicketRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    message: Annotated[
-        str,
-        StringConstraints(strict=True, strip_whitespace=True, min_length=1, max_length=5000),
-    ]
+    message: MessageText
     policy: PolicyName = "standard"
 
 
@@ -105,9 +110,11 @@ class CommunityTriageFields(BaseModel):
 
     @field_validator("summary", "draft_reply")
     @classmethod
-    def require_nonblank(cls, value: str) -> str:
+    def require_storable_text(cls, value: str) -> str:
         if not value.strip():
             raise ValueError("Must not be blank")
+        if "\x00" in value:
+            raise ValueError("Must not contain NUL characters")  # PostgreSQL cannot store them.
         return value
 
 
@@ -116,8 +123,106 @@ class CommunityModelTriage(CommunityTriageFields):
     review_signals: list[ReviewSignal]
 
 
+class ConversationModelTriage(BaseModel):
+    """Standard-policy model output for an ordered conversation."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    category: Category
+    active_issue: str
+    evidence: Annotated[list[Evidence], Field(min_length=1)]
+    draft_reply: str
+
+    @field_validator("active_issue", "draft_reply")
+    @classmethod
+    def require_storable_text(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("Must not be blank")
+        if "\x00" in value:
+            raise ValueError("Must not contain NUL characters")  # PostgreSQL cannot store them.
+        return value
+
+
 class CommunityTriageResponse(CommunityTriageFields):
     policy: Literal["community"] = "community"
     assigned_queue: CommunityQueue
     review_required: bool
     review_reasons: list[ReviewReason]
+
+
+class ReplyRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    message: MessageText
+
+    @field_validator("message")
+    @classmethod
+    def reject_nul(cls, value: str) -> str:
+        if "\x00" in value:
+            raise ValueError("Must not contain NUL characters")  # PostgreSQL cannot store them.
+        return value
+
+
+class CreateTicketRequest(ReplyRequest):
+    policy: PolicyName = "standard"
+
+
+RoutingState = Literal["pending", "routed", "failed"]
+AnyCategory = Category | CommunityCategory
+AnyQueue = Queue | CommunityQueue
+
+
+class TicketResult(BaseModel):
+    """The ticket's latest state, returned after a write or a replayed write."""
+
+    ticket_id: UUID
+    message_id: int  # The message this request added or replayed.
+    policy: PolicyName
+    version: int
+    routing_state: RoutingState
+    # True when the ticket has moved on since that message was added.
+    superseded: bool
+    # The last applied queue. It is historical unless routing_state is "routed".
+    assigned_queue: AnyQueue | None
+    # Below: the decision for the current version, or null while there is none.
+    previous_queue: AnyQueue | None = None
+    category: AnyCategory | None = None
+    active_issue: str | None = None
+    evidence: list[Evidence] | None = None
+    draft_reply: str | None = None
+    language: Language | None = None
+    review_required: bool | None = None
+    review_reasons: list[ReviewReason] | None = None
+
+
+class StoredMessage(CustomerMessage):
+    created_at: datetime
+
+
+class DecisionRecord(BaseModel):
+    version: int
+    previous_queue: AnyQueue | None
+    assigned_queue: AnyQueue
+    category: AnyCategory
+    active_issue: str
+    evidence: list[Evidence]
+    draft_reply: str
+    language: Language | None
+    review_required: bool
+    review_reasons: list[ReviewReason]
+    source: Literal["model"]
+    model: str
+    prompt_version: str
+    created_at: datetime
+
+
+class TicketDetail(BaseModel):
+    ticket_id: UUID
+    policy: PolicyName
+    version: int
+    routing_state: RoutingState
+    assigned_queue: AnyQueue | None
+    created_at: datetime
+    updated_at: datetime
+    messages: list[StoredMessage]
+    decisions: list[DecisionRecord]
