@@ -1,8 +1,8 @@
 # Evaluation
 
-**Status, 2026-12-30:** measured on **Claude Haiku 5.5**. The application itself uses
-Gemini, which **has not been measured** on this dataset, so these results do not describe
-the application as it ships.
+**Status, 2026-12-30:** the current prompt, `community-v1`, was measured on the held-out
+messages with **Gemini 3.5 Flash-Lite**, the model configured for the application, and with
+**Claude Haiku 5.5**. The simple prompt and the conversations were measured only on Claude.
 
 ## Questions
 
@@ -90,6 +90,43 @@ to repair counts as unusable, so no case gets a second chance.
 - **Clean text.** The messages have few typos and little slang, and contain no personal
   data, so masking is not tested here.
 - Nothing here measures time saved, people served or accuracy with real customers.
+
+## Gemini and Claude on the held-out messages, 2026-12-30
+
+Same 84 messages, prompt and schema.
+
+| Measure | Gemini 3.5 Flash-Lite | Claude Haiku 5.5 |
+|---|---|---|
+| Messages answered | 83/84 | 84/84 |
+| **Correct routes, of all 84** | **80/84 (95%)** | **84/84 (100%)** |
+| Correct routes, of those answered | 80/83 (96%) | 84/84 (100%) |
+| English; Kiswahili; mixed, of 28 each | 26; 27; 27 | 28; 28; 28 |
+| Macro F1, on answered messages | 0.96 | 1.00 |
+| Correct language label, of those answered | 74/83 | 79/84 |
+| Required reviews missed, on answered messages | 0/50 | 0/51 |
+| Unneeded reviews | 0 | 0 |
+| Drafts flagged as risky | 10 | 11 |
+| Failed calls | 18 of 101 | 0 of 84 |
+| Median seconds per answer | 3.1 | 5.3 |
+
+Gemini's wrong routes:
+
+| Message | Expected | Gemini chose |
+|---|---|---|
+| My details need changing and the app keeps closing. I need both done today. | `manual-review` | `technical-support` |
+| Kwa nini ilikataliwa? ("Why was it rejected?") | `manual-review` | `payments-support` |
+| My payment went to someone else's phone by mistake. | `payments-support` | `account-support` |
+
+Each was right in the other two languages. The fourth miss, `pay-09-mixed`, was never
+answered.
+
+- **Gemini asked for ID numbers.** Three drafts did so, although the prompt forbids it. The
+  draft check flagged all three. It also flagged two harmless drafts about sign-in.
+- **Gemini was often busy.** All 18 failed calls returned "high demand". The run took three
+  sessions: 60 calls, then 34, then 7. Only unanswered messages were retried.
+- **Reading the gap.** It is four messages, one of them unanswered. Claude also wrote the
+  messages, labels and prompt, which may favour it. The times are not a fair race, because
+  Claude ran through Claude Code.
 
 ## Results on Claude Haiku 5.5, 2026-12-30
 

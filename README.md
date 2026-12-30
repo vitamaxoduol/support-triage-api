@@ -385,11 +385,11 @@ python -m support_triage.benchmark --split development --report            # com
 Claude Code plan. This option is for the benchmark only; the API always uses Gemini.
 
 The dataset, scoring rules, limits and results are in [EVALUATION.md](EVALUATION.md).
-On the 84 held-out messages, Claude Haiku 5.5 routed 84 correctly
-with the current prompt and 75 with a simple one. It routed 12 of 12 conversations
-correctly with their history, and 7 with only the last message. **Gemini, which the API
-uses, has not been measured on this dataset**, and a perfect score mostly means the set is
-too easy.
+On the 84 held-out messages with the current prompt, Gemini 3.5
+Flash-Lite routed 80 correctly, with one left unanswered because the service was busy.
+Claude Haiku 5.5 routed all 84, and 75 with a simple prompt. Neither missed a required
+review on a message it answered. Claude routed 12 of 12 conversations correctly with their
+history, and 7 with only the last message. The set is small and probably too easy.
 
 ## Code map
 
