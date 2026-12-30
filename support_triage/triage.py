@@ -20,6 +20,8 @@ from support_triage.schemas import (
     TriageResponse,
 )
 
+INVALID_OUTPUT = "Gemini returned invalid output."
+
 Output = TypeVar("Output", bound=BaseModel)
 
 
@@ -31,7 +33,7 @@ def _validate_output(
         if not evidence_is_exact(result):
             raise ValueError("Evidence is not an exact substring")
     except (ValidationError, ValueError, TypeError) as exc:
-        raise TriageError(502, "Gemini returned invalid output.") from exc
+        raise TriageError(502, INVALID_OUTPUT) from exc
     return result
 
 
