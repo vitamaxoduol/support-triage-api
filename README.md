@@ -301,8 +301,8 @@ TEST_DATABASE_URL=postgresql://triage:triage-local-only@127.0.0.1:5433/triage \
   python -m pytest
 ```
 
-Verification on **2026-12-31**: **415 tests passed** with PostgreSQL 16; without
-a database, 343 passed and 72 were skipped. The conversation steps of the live demo
+Verification on **2026-12-31**: **419 tests passed** with PostgreSQL 16; without
+a database, 347 passed and 72 were skipped. The conversation steps of the live demo
 matched every expected queue on `gemini-3.5-flash-lite`. That is a smoke check, **not an
 accuracy measurement**. In one live try of the injection message, Gemini did
 not confirm the payment, but its draft promised a follow-up nobody had arranged. The
@@ -372,7 +372,7 @@ Gemini**, so its routing, language detection and Kiswahili drafts are unmeasured
 ## Benchmark
 
 `support_triage.benchmark` compares two prompts, and full history against the last
-message alone, on 120 fictional messages and 12 conversations. It is a dry run unless
+message alone, on 172 fictional messages and 12 conversations. It is a dry run unless
 you add `--live`:
 
 ```bash
@@ -389,7 +389,9 @@ On the 84 held-out messages with the current prompt, Gemini 3.5
 Flash-Lite routed 80 correctly, with one left unanswered because the service was busy.
 Claude Haiku 5.5 routed all 84, and 75 with a simple prompt. Neither missed a required
 review on a message it answered. Claude routed 12 of 12 conversations correctly with their
-history, and 7 with only the last message. The set is small and probably too easy.
+history, and 7 with only the last message. The set is small and probably too easy, so
+`--split hard` adds 52 harder messages: slang, long complaints, masked numbers, misleading
+wording and other languages. Gemini routed 51 of these correctly and Claude all 52.
 
 ## Code map
 

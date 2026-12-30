@@ -41,7 +41,7 @@ from support_triage.schemas import (
 from support_triage.triage import INVALID_OUTPUT, triage_community, triage_conversation
 
 ROOT = Path(__file__).resolve().parents[1]
-SPLITS = ("development", "heldout", "conversations")
+SPLITS = ("development", "heldout", "hard", "conversations")
 STOP_AFTER_ERRORS = 3
 
 # The comparison point: the same task, schema and queues, without the routing rules.
@@ -207,6 +207,13 @@ def summarize(cases: Sequence[Case], records: Sequence[Record]) -> dict[str, Any
         # A risky draft must not hide a missed policy review.
         return bool(set(outputs[case["id"]]["review_reasons"]) - DRAFT_RISKS)
 
+    def routes_by(field: str) -> dict[str, tuple[int, int]]:
+        groups: dict[str, list[Case]] = {}
+        for case in tried:
+            if field in case:
+                groups.setdefault(case[field], []).append(case)
+        return {name: (sum(map(routed, group)), len(group)) for name, group in groups.items()}
+
     valid = [case for case in tried if case["id"] in outputs]
     classes = {}
     for name in dict.fromkeys(case["expected_category"] for case in cases):
@@ -228,11 +235,8 @@ def summarize(cases: Sequence[Case], records: Sequence[Record]) -> dict[str, Any
         "errors": sum(row["status"] == "error" for row in final.values()),
         "failed_calls": sum(row["status"] == "error" for row in records),
         "routes": sum(map(routed, tried)),
-        "languages": {
-            language: (sum(map(routed, group)), len(group))
-            for language in dict.fromkeys(case.get("language") for case in tried) if language
-            for group in [[case for case in tried if case.get("language") == language]]
-        },
+        "languages": routes_by("language"),
+        "challenges": routes_by("challenge"),
         "language_labels": sum(
             outputs[case["id"]]["language"] == case["language"]
             for case in valid if "language" in case
@@ -281,10 +285,11 @@ def report(cases: Sequence[Case], runs: dict[str, list[Record]]) -> str:
     ]
     single = any("language" in case for case in cases)
     if single:
-        for language in ("en", "sw", "mixed"):
-            lines.append(row(
-                f"Correct routes, {language}",
-                lambda s, key=language: _ratio(*s["languages"].get(key, (0, 0)))))
+        for field, group in (("language", "languages"), ("challenge", "challenges")):
+            for name in dict.fromkeys(case[field] for case in cases if field in case):
+                lines.append(row(
+                    f"Correct routes, {name}",
+                    lambda s, group=group, key=name: _ratio(*s[group].get(key, (0, 0)))))
         lines.append(row("Correct language label, of usable",
                          lambda s: _ratio(s["language_labels"], s["valid"])))
         for name in scores[names[0]]["classes"]:

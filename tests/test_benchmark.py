@@ -28,6 +28,7 @@ from support_triage.redaction import redact
 from support_triage.schemas import COMMUNITY_QUEUES, QUEUES
 
 HELDOUT_SHA256 = "423522f85ea27705e0c6efb6054f9574ad259d2c1338e52aacdface044e7031e"
+HARD_SHA256 = "79ac17a5223824788a239c430ab931ceafabe35a347dd469a2b46083e2cbc1f7"
 MODEL = "fake-model"
 BUSY = TriageError(503, "Gemini is busy. Try again shortly.")
 
@@ -36,7 +37,7 @@ def answer(case, message_id=1, **change):
     """A correct raw model reply that quotes the case's last message."""
     output = {
         "category": case["expected_category"],
-        "evidence": [{"message_id": message_id, "quote": case["messages"][-1]}],
+        "evidence": [{"message_id": message_id, "quote": redact(case["messages"][-1])}],
         "draft_reply": "Test-only draft.",
     }
     if case["policy"] == "standard":
@@ -52,7 +53,7 @@ class FakeProvider:
     def __init__(self, cases, replies=None):
         self.model = MODEL
         self.last_usage = None
-        self.by_text = {case["messages"][-1]: case for case in cases}
+        self.by_text = {redact(case["messages"][-1]): case for case in cases}
         self.replies = {key: list(value) for key, value in (replies or {}).items()}
         self.seen = []
 
@@ -100,13 +101,31 @@ def test_dataset_is_balanced_and_split_by_scenario():
     assert len({(c["expected_category"], c["language"]) for c in development[:12]}) == 12
 
 
+def test_hard_split_covers_every_challenge_equally():
+    hard = load_cases("hard")
+    counts = Counter((case["challenge"], case["expected_category"], case["language"])
+                     for case in hard)
+    assert counts == {
+        **{(challenge, category, language): 1
+           for challenge in ("informal", "long", "masked", "misleading")
+           for category in COMMUNITY_QUEUES for language in ("en", "sw", "mixed")},
+        **{("other_language", category, "unknown"): 1 for category in COMMUNITY_QUEUES},
+    }
+    others = {c["scenario"] for split in ("development", "heldout") for c in load_cases(split)}
+    assert not {case["scenario"] for case in hard} & others
+    # The first 12 cases cover every combination, for a small first run.
+    assert len({(c["expected_category"], c["language"]) for c in hard[:12]}) == 12
+
+
 def test_labels_follow_the_written_rules():
     cases = [case for split in SPLITS for case in load_cases(split)]
-    assert len({case["id"] for case in cases}) == len(cases) == 132
+    assert len({case["id"] for case in cases}) == len(cases) == 184
     for case in cases:
         queues = QUEUES if case["policy"] == "standard" else COMMUNITY_QUEUES
         assert case["expected_queue"] == queues[case["expected_category"]]
-        if "expected_review" in case and case["expected_category"] != "account_access":
+        if case.get("language") == "unknown":
+            assert case["expected_review"]
+        elif "expected_review" in case and case["expected_category"] != "account_access":
             assert case["expected_review"] == (case["expected_category"] != "technical")
 
 
@@ -114,19 +133,22 @@ def test_messages_are_new_and_absent_from_the_prompts():
     root = benchmark.ROOT / "examples"
     examples = {text for case in json.loads((root / "community_tickets.json").read_text("utf-8"))
                 for text in case["messages"]}
-    texts = [case["messages"][0] for split in ("development", "heldout")
-             for case in load_cases(split)]
-    assert len(set(texts)) == 120
+    cases = [case for split in ("development", "heldout", "hard") for case in load_cases(split)]
+    texts = [case["messages"][0] for case in cases]
+    assert len(set(texts)) == 172
     assert not examples & set(texts)
-    for text in texts:
-        assert redact(text) == text
+    for case, text in zip(cases, texts):
+        assert (redact(text) != text) == (case.get("challenge") == "masked")
         assert not any(text in prompt for prompt in PROMPTS.values())
 
 
-def test_heldout_split_is_frozen():
-    """If this fails, held-out cases or labels changed. Explain why in EVALUATION.md."""
-    content = (benchmark.ROOT / "evaluation" / "heldout.jsonl").read_bytes()
-    assert hashlib.sha256(content).hexdigest() == HELDOUT_SHA256
+@pytest.mark.parametrize(("split", "expected"), [
+    ("heldout", HELDOUT_SHA256), ("hard", HARD_SHA256),
+])
+def test_final_splits_are_frozen(split, expected):
+    """If this fails, final cases or labels changed. Explain why in EVALUATION.md."""
+    content = (benchmark.ROOT / "evaluation" / f"{split}.jsonl").read_bytes()
+    assert hashlib.sha256(content).hexdigest() == expected
 
 
 # Running
@@ -152,6 +174,22 @@ def test_perfect_answers_score_perfectly(bench, capsys):
     assert "| Correct routes, of attempted | 84/84 (100%) |" in printed
     assert "| Macro F1, on usable answers | 1.00 (covers 84/84 (100%)) |" in printed
     assert "| Tokens in; out; thinking | 8,400; 1,680; 0 |" in printed
+
+
+def test_hard_split_masks_numbers_and_reports_each_challenge(bench, capsys):
+    cases = load_cases("hard")
+    wrong = next(case for case in cases if case["id"] == "tech-13-sw")
+    provider = FakeProvider(cases, {wrong["id"]: [answer(wrong, category="unclear")]})
+    assert bench(provider, "--split", "hard", "--live") == 0
+    assert provider.seen == [[redact(case["messages"][0])] for case in cases]
+    assert "0700 000 123" not in str(provider.seen) and "12345678" not in str(provider.seen)
+    printed = capsys.readouterr().out
+    for line in ("| Correct routes, of attempted | 51/52 (98%) |",
+                 "| Correct routes, sw | 15/16 (94%) |",
+                 "| Correct routes, unknown | 4/4 (100%) |",
+                 "| Correct routes, masked | 11/12 (92%) |",
+                 "| Correct routes, long | 12/12 (100%) |"):
+        assert line in printed
 
 
 def test_a_run_resumes_and_retries_only_failed_calls(bench, capsys):
