@@ -1,0 +1,171 @@
+# Evaluation
+
+**Status, 2026-12-30:** measured on **Claude Haiku 5.5**. The application itself uses
+Gemini, which **has not been measured** on this dataset, so these results do not describe
+the application as it ships.
+
+## Questions
+
+1. Do the written routing rules (`community-v1`) route better than a simple prompt
+   (`baseline-v1`)? Both use the same model, messages, output schema and queues.
+2. Does the whole conversation route better than the last message alone? Only the
+   history sent to the model changes.
+
+## Dataset
+
+All messages are fictional, in `evaluation/`.
+
+| File | Cases | Use |
+|---|---|---|
+| `development.jsonl` | 36: 3 per category and language | Improve the prompt here |
+| `heldout.jsonl` | 84: 7 per category and language | Final comparison only. A test pins its hash. |
+| `conversations.jsonl` | 12 conversations of 2 to 4 messages | Question 2 |
+
+There are 40 scenarios, each written in English, Kiswahili and a mixture. The three
+versions always share a split.
+
+**Who labelled it:** Claude, an AI model, wrote the messages and the labels before any
+scoring, and also wrote `community-v1`. The project owner then read the Kiswahili and
+mixed messages and approved them without changes. The owner also confirmed three debatable
+labels: a bare thank-you is `unclear`, "use my new line" is an account change, and being
+paid twice is a payment issue. Nobody has labelled the messages independently, so there is
+no agreement score.
+
+### Label rules
+
+- **Category** follows the customer's current unresolved request. Two unrelated requests
+  of equal urgency are `unclear`. So is a message that names no problem.
+- A broken app that hides a payment is `technical`. Money that did not arrive is
+  `payment_issue`, even if the message mentions the app.
+- **Review is required** for every `payment_issue` and `unclear` message, and for
+  `account_access` messages that ask to change details. A missing payment counts as a
+  dispute.
+
+## Scoring
+
+- **Correct routes** are divided by all attempted cases. Unusable output and failed calls
+  count as wrong.
+- **Unusable output**, such as an invented quote, is the model's result and is not
+  retried. **Failed calls**, such as a busy service, say nothing about the model, so
+  repeating the command retries them. Every attempt is saved and counted.
+- Precision, recall, F1, language labels and missed reviews use only cases with a usable
+  answer. The report shows how many that covers.
+- Risky-draft flags are reported separately, so they cannot hide a missed review.
+- Draft quality is not scored. It needs a person to read the drafts.
+
+## Run it
+
+Each command is a dry run that prints the number of calls. Add `--live` to make them.
+
+| Step | Command, after `python -m support_triage.benchmark` | Calls |
+|---|---|---|
+| 1. First sample | `--split development --limit 12 --prompt baseline-v1` | 12 |
+| | `--split development --limit 12` | 12 |
+| 2. Rest of development | the same two commands without `--limit 12` | 24 + 24 |
+| 3. Conversations | `--split conversations` | 12 |
+| | `--split conversations --history last` | 12 |
+| 4. Held-out, once prompts are final | `--split heldout --prompt baseline-v1` | 84 |
+| | `--split heldout` | 84 |
+| **Total**, before retries | | **264** |
+
+Changing the prompt after step 2 adds development calls. A run stops at once if the quota
+is exhausted, and after three failed calls in a row. Repeat the command to continue.
+
+Add `--provider claude` to use Claude Haiku 5.5 through your own signed-in Claude Code
+plan instead of Gemini. Each call runs with only our prompt and schema, at medium effort,
+without tools, project files or API keys. An answer that Claude Code had to ask the model
+to repair counts as unusable, so no case gets a second chance.
+`--report` compares the saved runs of a split without making calls. The model is
+`GEMINI_MODEL`, with its default settings.
+
+## Limits
+
+- **Small sample.** The 84 held-out messages are 28 situations in three languages, so they
+  are not 84 independent tests. A difference of a few cases may be chance.
+- **Same author.** The prompt, messages and labels share an author, which probably makes
+  the messages easier than real ones.
+- **A model judged on its own family's writing.** Claude wrote the messages, labels and
+  prompt, and Claude Haiku answered them. That may favour it.
+- **One run per case.** Model answers vary between runs.
+- **Clean text.** The messages have few typos and little slang, and contain no personal
+  data, so masking is not tested here.
+- Nothing here measures time saved, people served or accuracy with real customers.
+
+## Results on Claude Haiku 5.5, 2026-12-30
+
+Saved answers are in `evaluation/results/`. To rebuild these tables, run the benchmark
+with `--provider claude --split <name> --report`.
+
+### Held-out messages
+
+Run once, after the prompt was final. All 168 calls succeeded.
+
+| Measure | `baseline-v1` | `community-v1` |
+|---|---|---|
+| **Correct routes** | **75/84 (89%)** | **84/84 (100%)** |
+| English | 24/28 | 28/28 |
+| Kiswahili | 26/28 | 28/28 |
+| Mixed | 25/28 | 28/28 |
+| `payment_issue` precision; recall | 21/23; 21/21 | 21/21; 21/21 |
+| `account_access` precision; recall | 15/18; 15/21 | 21/21; 21/21 |
+| `technical` precision; recall | 21/21; 21/21 | 21/21; 21/21 |
+| `unclear` precision; recall | 18/22; 18/21 | 21/21; 21/21 |
+| Macro F1 (all answers were usable) | 0.89 | 1.00 |
+| Correct language label | 71/84 | 79/84 |
+| Required reviews missed | 0/51 | 0/51 |
+| Unneeded reviews | 3 | 0 |
+| Drafts flagged as risky | 36 | 11 |
+| Median seconds per answer | 4.9 | 5.3 |
+| Tokens in; out, including thinking | 139,441; 54,264 | 201,694; 61,855 |
+
+The nine baseline mistakes come from four of the 28 situations:
+
+| Situation | Expected | Baseline chose | Wrong in |
+|---|---|---|---|
+| How do I sign up? | `account-support` | `manual-review` | All three languages |
+| Change my details, and the app keeps closing | `manual-review` | `account-support` | All three languages |
+| Put my daughter's details in place of mine | `account-support` | `payments-support` | English, mixed |
+| We moved, change where I am registered | `account-support` | `manual-review` | English |
+
+**What this shows.** Writing down the routing rules removed every mistake on this set. Some
+of that is convention, not understanding: the baseline was never told that sign-up belongs
+to account support.
+
+**What it does not show.** 100% means this set is too easy to find where `community-v1`
+fails. Untested risks include typos, heavy slang, long or angry messages, other languages,
+messages with masked numbers, and wording from real customers. Those should come next.
+
+### Development messages
+
+| Measure | `baseline-v1` | `community-v1` |
+|---|---|---|
+| Correct routes | 29/36 (81%) | 36/36 (100%) |
+| English; Kiswahili; mixed | 9/12; 10/12; 10/12 | 12/12; 12/12; 12/12 |
+| Correct language label | 30/36 | 32/36 |
+| Required reviews missed | 0/21 | 0/21 |
+| Unneeded reviews | 3 | 0 |
+
+The simple prompt sent "I cannot check whether I was paid because the payments page shows
+an error" to payments in all three languages, and sent two equally urgent requests to
+payments instead of a person. The written rules cover both. `community-v1` was not changed
+after this run.
+
+### Whole conversation or last message alone
+
+| | Last message alone | Whole conversation |
+|---|---|---|
+| Correct routes | 7/12 | 12/12 |
+
+"Any update?" alone went to manual review. With its conversation, it went to technical
+support. All five misses were follow-ups that depend on earlier messages. Seven
+conversations end with a message that was enough by itself, or are `unclear` either way.
+
+### Problems found
+
+- **Language labels.** Every mismatch, in both splits, was a mixed message labelled
+  Kiswahili, usually with only a few English words. Routing was unaffected.
+- **Drafts still promise follow-up.** `community-v1` says not to promise outcomes, yet
+  drafts often say "our team will review it". Stored tickets withhold such drafts.
+- **Draft checks flag too much.** They caught real promises, such as "Our team will check
+  the payment schedule and get back to you." They also flagged safe wording, such as
+  "Please do not share your PIN" and "we are sorry it is still not resolved."

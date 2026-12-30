@@ -301,8 +301,8 @@ TEST_DATABASE_URL=postgresql://triage:triage-local-only@127.0.0.1:5433/triage \
   python -m pytest
 ```
 
-Verification on **2026-12-30**: **309 tests passed** with PostgreSQL 16; without
-a database, 237 passed and 72 were skipped. The conversation steps of the live demo
+Verification on **2026-12-30**: **336 tests passed** with PostgreSQL 16; without
+a database, 264 passed and 72 were skipped. The conversation steps of the live demo
 matched every expected queue on `gemini-3.5-flash-lite`. That is a smoke check, **not an
 accuracy measurement**. In one live try of the injection message, Gemini did
 not confirm the payment, but its draft promised a follow-up nobody had arranged. The
@@ -369,6 +369,28 @@ Verification on **2026-12-25**: all **117 offline tests passed**, including the
 original 52 unchanged. **The 18 community cases have not been run against
 Gemini**, so its routing, language detection and Kiswahili drafts are unmeasured.
 
+## Benchmark
+
+`support_triage.benchmark` compares two prompts, and full history against the last
+message alone, on 120 fictional messages and 12 conversations. It is a dry run unless
+you add `--live`:
+
+```bash
+python -m support_triage.benchmark --split development --limit 12          # shows the call count
+python -m support_triage.benchmark --split development --limit 12 --live   # makes 12 Gemini calls
+python -m support_triage.benchmark --split development --report            # compares saved runs
+```
+
+`--provider claude` runs the same test on Claude Haiku 5.5 through your own signed-in
+Claude Code plan. This option is for the benchmark only; the API always uses Gemini.
+
+The dataset, scoring rules, limits and results are in [EVALUATION.md](EVALUATION.md).
+On the 84 held-out messages, Claude Haiku 5.5 routed 84 correctly
+with the current prompt and 75 with a simple one. It routed 12 of 12 conversations
+correctly with their history, and 7 with only the last message. **Gemini, which the API
+uses, has not been measured on this dataset**, and a perfect score mostly means the set is
+too easy.
+
 ## Code map
 
 - `support_triage/main.py`: endpoint and HTTP error handling.
@@ -381,7 +403,8 @@ Gemini**, so its routing, language detection and Kiswahili drafts are unmeasured
 - `support_triage/drafts.py`: wording checks on drafts.
 - `support_triage/database.py`, `migrations/`: tables and Alembic migration.
 - `support_triage/demo.py`: conversation demo.
-- `support_triage/evaluate.py`: evaluation command.
+- `support_triage/evaluate.py`: evaluation of the example tickets.
+- `support_triage/benchmark.py`, `support_triage/claude_code.py`, `evaluation/`: benchmark command, Claude option, dataset and saved results.
 - `tests/`: offline endpoint, community policy, SDK adapter and evaluation tests, plus PostgreSQL conversation tests.
 
 Dependencies are pinned in `requirements.txt`. GitHub Actions runs the full suite

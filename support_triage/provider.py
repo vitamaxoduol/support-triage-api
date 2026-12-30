@@ -122,6 +122,10 @@ You have no tools and cannot send messages, make payments, or change accounts.
 """
 
 
+MISSING_CREDENTIALS = "Gemini credentials are missing."
+QUOTA_EXHAUSTED = "Gemini quota is exhausted."
+
+
 class TriageError(Exception):
     """Only these fixed, public messages may cross the API boundary."""
 
@@ -147,6 +151,10 @@ def _as_json(messages: Sequence[CustomerMessage]) -> str:
 
 
 class GeminiProvider:
+    community_instruction = COMMUNITY_SYSTEM_INSTRUCTION
+    # Token counts of the latest response, for the benchmark.
+    last_usage: types.GenerateContentResponseUsageMetadata | None = None
+
     def __init__(self) -> None:
         self.model = os.getenv("GEMINI_MODEL", "").strip() or DEFAULT_MODEL
 
@@ -155,7 +163,7 @@ class GeminiProvider:
 
     def generate_community(self, messages: Sequence[CustomerMessage]) -> str:
         return self._generate(
-            _as_json(messages), COMMUNITY_SYSTEM_INSTRUCTION, CommunityModelTriage
+            _as_json(messages), self.community_instruction, CommunityModelTriage
         )
 
     def generate_conversation(self, messages: Sequence[CustomerMessage]) -> str:
@@ -168,7 +176,7 @@ class GeminiProvider:
     ) -> str:
         api_key = os.getenv("GEMINI_API_KEY", "").strip()
         if not api_key:
-            raise TriageError(503, "Gemini credentials are missing.")
+            raise TriageError(503, MISSING_CREDENTIALS)
 
         try:
             # Lazily create and close a client per call. Startup requires no key.
@@ -190,13 +198,14 @@ class GeminiProvider:
                         response_json_schema=response_schema.model_json_schema(),
                     ),
                 )
+                self.last_usage = response.usage_metadata
                 # Independently validate raw JSON, even if the SDK parsed it.
                 return response.text
         except (httpx.TimeoutException, httpx2.TimeoutException, TimeoutError) as exc:
             raise TriageError(504, "Gemini request timed out.") from exc
         except errors.APIError as exc:
             if exc.code == 429:
-                raise TriageError(503, "Gemini quota is exhausted.") from exc
+                raise TriageError(503, QUOTA_EXHAUSTED) from exc
             if exc.code == 503:
                 raise TriageError(503, "Gemini is busy. Try again shortly.") from exc
             if exc.code in (408, 504):
