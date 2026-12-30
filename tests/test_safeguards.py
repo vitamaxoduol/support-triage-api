@@ -178,6 +178,75 @@ def test_risks_beside_harmless_wording_are_still_flagged(draft, risk):
     assert draft_risks(draft) == [risk]
 
 
+@pytest.mark.parametrize("draft", [
+    # Wording from drafts saved in evaluation/results that was missed.
+    "Timu yetu itaangalia hali ya malipo yako.",
+    "Ombi lako limepokelewa na timu yetu italiangalia.",
+    "Timu yetu itakagua na kukuelekeza jinsi ya kurudisha kiasi hicho.",
+    "Timu yetu itapitia ombi hili.",
+    "Timu yetu itachunguza malipo yako ya mwezi huu.",
+    "Timu yetu itakufuatilia haraka iwezekanavyo.",
+    "Timu yetu itakujibu kwa taarifa sahihi.",
+    "Timu yetu itakupa taarifa sahihi.",
+    "Timu yetu itasasisha akaunti yako.",
+    "Tafadhali tuambie aina ya simu yako, nasi tutalichunguza haraka.",
+    "Baada ya uthibitisho, tutalirekebisha.",
+    "Baada ya uthibitisho, tutasasisha namba mpya.",
+    "Tutakueleza hatua inayofuata.",
+    "Tunafanyia kazi hitilafu kwenye ukurasa wa malipo.",
+    "Ombi lako litashughulikiwa baada ya uthibitisho.",
+    "Ombi lako litakaguliwa kabla ya mabadiliko kufanywa.",
+    # The same promises and claims in other common forms.
+    "Wahudumu wetu watawasiliana nawe kesho.",
+    "Ujumbe wako utajibiwa leo.",
+    "Utarudishiwa pesa zako.",
+    "Utapata pesa zako kesho.",
+    "Pesa zako zitafika kesho.",
+    "Ombi lako linashughulikiwa.",
+    "Tumekutumia pesa zako.",
+    "Tumeshatuma malipo yako.",
+    "Tumefungua akaunti yako.",
+    "Tatizo lako limetatuliwa.",
+    "Tumewasilisha ombi lako kwa timu ya malipo.",
+    "Malipo yako hayajaidhinishwa.",
+    "Timu yetu ita-check malipo yako.",
+    "Ulipata ujumbe wa pesa kutumwa na tutaangalia malipo yako.",
+])
+def test_kiswahili_promises_and_claims_are_flagged(draft):
+    assert draft_risks(draft) == ["draft_claims_action"]
+
+
+@pytest.mark.parametrize("draft", [
+    "Tafadhali tuthibitishie utambulisho wako kwa kutuma jina kamili na namba ya kitambulisho.",
+    "Tutahitaji jina kamili lililosajiliwa na namba ya kitambulisho (ID).",
+    "Tunaomba namba yako ya siri.",
+    "Tafadhali tuma neno lako la siri.",
+])
+def test_kiswahili_requests_for_secrets_are_flagged(draft):
+    assert draft_risks(draft) == ["draft_requests_secret"]
+
+
+@pytest.mark.parametrize("draft", [
+    "Tunaomba radhi kwa shida ya nenosiri lako.",
+    "Tafadhali tujibu ukieleza hitilafu unayoona (bila kutuma nenosiri lenyewe).",
+    "Tafadhali usitume PIN yako hapa.",
+    "Tafadhali usishiriki neno lako la siri na mtu yeyote.",
+    "Tumepokea ujumbe wako. Tunaomba radhi kwa usumbufu.",
+    "Tafadhali tuambie aina ya simu yako ili timu yetu iweze kuangalia.",
+    "Tafadhali tuambie jina sahihi, ili timu yetu ilikague.",
+    "Tutakusaidia zaidi tukipata maelezo haya.",
+    "Tumesikia kwamba tatizo bado halijatatuliwa.",
+    "Akaunti yako imefungwa kwa sababu PIN isiyo sahihi iliingizwa mara nyingi.",
+    "Jaribu kuisakinisha upya ili kuona kama lugha itabadilika.",
+    "Tafadhali tuambie kiasi ulichopokea, na kiasi ulichoambiwa utapata.",
+    "Je, app inafanya kazi baada ya kuifungua tena?",
+    "Mara tu tutakapopokea maelezo hayo, tutaweza kukusaidia.",
+    "Hatutawahi kukuomba PIN yako.",
+])
+def test_ordinary_kiswahili_drafts_are_not_flagged(draft):
+    assert draft_risks(draft) == []
+
+
 @pytest.mark.parametrize("policy", ["standard", "community"])
 def test_single_messages_are_masked_before_the_provider(client, fake_provider, model_output, policy):
     masked = "Niliitwa kwa [PHONE], bado sijapokea malipo"
