@@ -206,3 +206,15 @@ conversations end with a message that was enough by itself, or are `unclear` eit
 - **Draft checks flag too much.** They caught real promises, such as "Our team will check
   the payment schedule and get back to you." They also flagged safe wording, such as
   "Please do not share your PIN" and "we are sorry it is still not resolved."
+
+### Draft check fixed, 2026-12-31
+
+The false alarms above were fixed using all 347 different drafts saved from these runs.
+Flagged drafts fell from 83 to 69. Claude read every change: the 14 cleared drafts were
+false alarms, and no draft that made a promise or asked for an ID number was cleared.
+Routing is unaffected. The tables above keep the flags recorded during each run. Because
+the held-out drafts were used for this fix, they cannot also measure it.
+
+**Still missed:** the check is weaker in Kiswahili. At least 17 unflagged drafts say "Timu
+yetu itaangalia…" or similar, which is the "our team will review" wording that is flagged
+in English.
