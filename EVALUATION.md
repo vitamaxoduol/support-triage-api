@@ -215,6 +215,16 @@ false alarms, and no draft that made a promise or asked for an ID number was cle
 Routing is unaffected. The tables above keep the flags recorded during each run. Because
 the held-out drafts were used for this fix, they cannot also measure it.
 
-**Still missed:** the check is weaker in Kiswahili. At least 17 unflagged drafts say "Timu
-yetu itaangalia…" or similar, which is the "our team will review" wording that is flagged
-in English.
+That fix left the check weaker in Kiswahili: "Timu yetu itaangalia…" ("our team will look
+at…") was not flagged, although the same promise in English was.
+
+### Kiswahili promises, 2026-12-31
+
+The check now covers more Kiswahili subjects, inserted objects and passive forms, such as
+"itakagua", "tutalichunguza" and "litashughulikiwa". It also covers more ways of asking for
+an ID number, PIN or password. On the same 347 drafts, flagged drafts rose from 69 to 97.
+Claude read all 31 drafts whose flags changed: each addition was a real promise or request
+for an ID number, and no flag was lost.
+
+**Limits:** the patterns were written by Claude and tuned on these drafts, so 97 is not a
+measure of accuracy on new ones. A fluent Kiswahili speaker has not reviewed them.

@@ -288,8 +288,8 @@ On stored tickets, a flagged draft is withheld: the response has `"draft_reply":
 and `"draft_withheld": true`. Staff can read it with `GET /tickets/{id}`. On
 `/tickets/triage`, the community policy flags the draft but still returns it, and the
 standard policy, whose response has no review fields, does not check it. These are
-keyword checks. They can miss a risky draft, more often in Kiswahili, or flag a safe one,
-so staff must read every draft.
+keyword checks. They can miss a risky draft or flag a safe one, and the Kiswahili
+wording has not been reviewed by a fluent speaker, so staff must read every draft.
 
 ## Run every test
 
@@ -301,8 +301,8 @@ TEST_DATABASE_URL=postgresql://triage:triage-local-only@127.0.0.1:5433/triage \
   python -m pytest
 ```
 
-Verification on **2026-12-31**: **366 tests passed** with PostgreSQL 16; without
-a database, 294 passed and 72 were skipped. The conversation steps of the live demo
+Verification on **2026-12-31**: **415 tests passed** with PostgreSQL 16; without
+a database, 343 passed and 72 were skipped. The conversation steps of the live demo
 matched every expected queue on `gemini-3.5-flash-lite`. That is a smoke check, **not an
 accuracy measurement**. In one live try of the injection message, Gemini did
 not confirm the payment, but its draft promised a follow-up nobody had arranged. The

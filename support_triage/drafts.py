@@ -22,6 +22,21 @@ _WILL_DO = (
     r"|respond|let\s+you\s+know|call|email|check|review|investigate|look\s+into|work\s+on"
     r"|process|fix|resolve|escalate|send|refund)\b"
 )
+# Kiswahili puts the subject, tense and object before the verb: "tu-ta-li-chunguza" is
+# "we will look into it". These are verb stems, so each one covers several endings.
+_SW_OBJECT = r"-?(?:ku|wa|li|ya|zi|ki|vi|i|u|m)?-?"
+_SW_DONE = (
+    r"(?:tum|idhinish|lip|rekebish|badilish|fungul|kamilish|rudish|rejesh|sasish|tatu[al]"
+    r"|wasilish|hamish|pelek|refund|fix|update|process)"
+)
+_SW_DOING = (
+    r"(?:angali|chunguz|shughulik|fuatili|kagu|hakik|piti|rekebish|tatu[al]"
+    r"|fanyi\w+\s+kazi|check|review|fix|process)"
+)
+_SW_REPLY = (
+    r"(?:wasilian|julish|fahamish|arif|jib|rudi|pig|contact|(?<=ku)elez"
+    r"|(?<=ku)pa\s+(?:taarifa|majibu|jibu))"
+)
 _CLAIMS = re.compile(
     # "has been approved", "is now fixed", "will be sent". Not "have you updated",
     # "is not resolved" or "should be sent". "Has not been approved" is still a claim.
@@ -36,31 +51,41 @@ _CLAIMS = re.compile(
     + r"|\b(?:we|i)(?:['’](?:re|m)|\s+are|\s+am)\s+(?:\w+\s+){0,2}?" + _DOING
     + r"|\b(?:is|are)\s+being\s+(?:review|process|investigat|check|resolv|escalat|fix)ed\b"
     r"|(?:\bwill|\b(?:we|i|they)['’]ll)\s+(?:\w+\s+){0,2}?" + _WILL_DO
-    # Kiswahili: "yametumwa", "tumetuma", "yatatumwa", "utapokea"
-    + r"|\b(?:tume|nime|ime|zime|yame|lime|ume(?=idhinishw)|ita|zita|yata|tuta|nita)"
-    r"(?:tum|idhinish|lip|rekebish|badilish|fungul|kamilish|rudish)\w*"
-    # "tunaangalia", "tutakujulisha", "tutawasiliana"
-    r"|\b(?:tuna|nina|tuta|nita)(?:ku|wa)?"
-    r"(?:angali|chunguz|shughulik|fuatili|kagu|hakik|wasilian|julish|jib|rudi|pig)\w*"
-    r"|\b(?:utapokea|utalipwa|unastahili|umestahili)\b",
+    # Kiswahili: "yametumwa", "tumekutumia", "tumeshatuma", "hayajaidhinishwa"
+    + r"|\b(?:tu|ni|wa|i|zi|ya|li)me(?:sha)?" + _SW_OBJECT + _SW_DONE
+    + r"|\bumeidhinishw|\b(?:tu|ni)(?:me|ta)" + _SW_OBJECT + r"fungua"
+    r"|\bha(?:tu|i|zi|ya)ja(?:tum|idhinish|lip|rudish)"
+    # "timu yetu itaangalia", "tutalichunguza", "litashughulikiwa", "yatatumwa"
+    + r"|\b(?:tu|ni|wa|i|zi|ya|li)ta" + _SW_OBJECT
+    + r"(?:" + _SW_DONE + r"|" + _SW_DOING + r"|" + _SW_REPLY + r")"
+    # "tunaangalia", "ombi lako linashughulikiwa", "tunakujulisha"
+    + r"|\b(?:tu|ni|wa|i|zi|ya|li)na" + _SW_OBJECT + _SW_DOING
+    + r"|\b(?:tu|ni)na" + _SW_OBJECT + _SW_REPLY
+    # "utajibiwa", "utarudishiwa", "utapata". Not "utaangalia", which is the customer acting.
+    + r"|\buta(?:" + _SW_DONE + r"|" + _SW_DOING + r"|" + _SW_REPLY + r")\w*w[ae]\b"
+    r"|\b(?:utapokea|unastahili|umestahili)\b|(?<!ambiwa )\butapata\b"
+    r"|\b(?:zita|yata)(?:fik|ingi)",
     re.IGNORECASE,
 )
 # What the customer reported or asked, which a draft may repeat: "an SMS saying the money
-# was sent". It ends at a comma, or where the draft turns to "we" or "your".
+# was sent". It ends at a comma, or where the draft turns to "we", "tuta-" or "your".
 _REPEATED = re.compile(
     r"\bsorry\s+to\s+hear\b(?:(?!\b(?:we|i|our)\b)[^,.?!;\n])*"
     r"|\b(?:saying|whether|if|when|inayosema|unaosema|ujumbe\s+wa)\b"
-    r"(?:(?!\b(?:we|i|our|your?)\b)[^,.?!;\n])*",
+    r"(?:(?!\b(?:(?:we|i|our|your?)\b|tu(?:ta|na|me)|timu\s+yetu))[^,.?!;\n])*",
     re.IGNORECASE,
 )
 _ASKS = (
     r"\b(?:share|send|provide|give|tell|confirm|enter|reply|submit|type|what(?:['’]s|\s+is)"
-    r"|need|require|tuma|tutumie|tupe|nipe|tuambie|toa|andika|weka|jibu|thibitisha|taja|shiriki)\b(?!\s+you\b)"  # Not "send you".
+    r"|need|require|tuma|kwa\s+kutuma|tutumie|tupe|nipe|tuambie|toa|andika|weka|jibu"
+    r"|thibitisha|taja|shiriki|tu(?:ta|na)hitaji|tunaomba(?!\s+radhi))\b"
+    r"(?!\s+you\b)"  # Not "send you".
 )
 _SECRETS = (
     r"\b(?:pins?|otps?|passwords?|passcodes?|cvv|(?:verification|security|one[- ]time)\s+codes?"
-    r"|card\s+numbers?|national\s+id|id\s+number|number\s+or\s+id|nywila|nenosiri|kitambulisho|msimbo(?!\s+wa\s+muamala)"
-    r"|(?:namba|nambari)\s+ya\s+(?:siri|kitambulisho))\b"
+    r"|card\s+numbers?|national\s+id|id\s+number|number\s+or\s+id|nywila|nenosiri"
+    r"|kitambulisho|msimbo(?!\s+wa\s+muamala)"
+    r"|(?:namba|nambari)\s+(?:yako\s+)?ya\s+siri|neno\s+(?:lako\s+)?la\s+siri)\b"
 )
 _REQUESTS = re.compile(_ASKS + r"[^.?!\n]*" + _SECRETS, re.IGNORECASE)
 _WARNING = re.compile(r"\b(?:do\s+not|don['’]t|never)\s+(?:ever\s+)?" + _ASKS, re.IGNORECASE)
