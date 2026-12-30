@@ -23,6 +23,7 @@ def no_credentials(monkeypatch):
     monkeypatch.delenv("GEMINI_MODEL", raising=False)
     monkeypatch.delenv("DATABASE_URL", raising=False)
     monkeypatch.delenv("STAFF_API_TOKEN", raising=False)
+    monkeypatch.delenv("STAFF_TOKENS", raising=False)
     yield
     app.dependency_overrides.clear()
 

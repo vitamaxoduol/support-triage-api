@@ -109,6 +109,7 @@ def test_four_turns_and_history(api, provider):
         "evidence": [{"message_id": 3, "quote": "clicking Download PDF gives me a blank page"}],
         "draft_reply": "Which browser were you using when the blank page appeared?",
         "language": None, "review_required": False, "review_reasons": [],
+        "source": "model", "draft_withheld": False,
     }
     assert bodies[3]["evidence"][0]["message_id"] == 3
     assert provider.calls == [tuple(CONVERSATION[:count]) for count in range(1, 5)]
@@ -547,7 +548,10 @@ def test_demo(migrated_database, monkeypatch, capsys):
     monkeypatch.setattr(demo, "load_dotenv", lambda *args, **kwargs: None)
     monkeypatch.setenv("DATABASE_URL", migrated_database)
     monkeypatch.setenv("STAFF_API_TOKEN", "test-token")
+    monkeypatch.setenv("STAFF_TOKENS", "")
     assert demo.main([]) == 0
     printed = capsys.readouterr().out
     assert "SIMULATED" in printed
+    assert "by staff (demo-reviewer)" in printed
+    assert "Withheld: True" in printed
     assert "superseded=True, queue stays technical-support" in printed

@@ -14,7 +14,7 @@ from support_triage.provider import (
     TriageError,
     TriageProvider,
 )
-from support_triage.schemas import CustomerMessage, TicketRequest
+from support_triage.schemas import DRAFT_RISKS, CustomerMessage, TicketRequest
 from support_triage.triage import triage_community, triage_ticket
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -63,14 +63,16 @@ def evaluate_community(cases: list[dict[str, Any]], provider: TriageProvider) ->
             outcome = f"ERROR ({exc.status_code}: {exc.detail})"
         else:
             actual = result.assigned_queue
+            # A risky draft must not hide a missed policy review.
+            review_required = bool(set(result.review_reasons) - DRAFT_RISKS)
             matches = {
                 "queue": actual == case["expected_queue"],
                 "language": result.language == case["language"],
-                "review": result.review_required == case["expected_review"],
+                "review": review_required == case["expected_review"],
             }
             for name, matched in matches.items():
                 correct[name] += int(matched)
-            missed_reviews += int(case["expected_review"] and not result.review_required)
+            missed_reviews += int(case["expected_review"] and not review_required)
             wrong = [name for name, matched in matches.items() if not matched]
             passed += int(not wrong)
             outcome = f"FAIL ({', '.join(wrong)})" if wrong else "PASS"

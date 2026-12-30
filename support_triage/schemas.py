@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 
 Category = Literal["billing", "account_access", "technical", "unclear"]
@@ -30,7 +30,12 @@ ReviewReason = Literal[
     "account_change_request",
     "unclear_request",
     "language_unknown",
+    "differs_from_staff_review",
+    "draft_claims_action",
+    "draft_requests_secret",
 ]
+# A draft with one of these is withheld from the response to a write.
+DRAFT_RISKS: frozenset[ReviewReason] = frozenset({"draft_claims_action", "draft_requests_secret"})
 
 COMMUNITY_QUEUES: dict[CommunityCategory, CommunityQueue] = {
     "payment_issue": "payments-support",
@@ -150,26 +155,40 @@ class CommunityTriageResponse(CommunityTriageFields):
     review_reasons: list[ReviewReason]
 
 
+def _reject_nul(value: str) -> str:
+    if "\x00" in value:
+        raise ValueError("Must not contain NUL characters")  # PostgreSQL cannot store them.
+    return value
+
+
 class ReplyRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    message: MessageText
-
-    @field_validator("message")
-    @classmethod
-    def reject_nul(cls, value: str) -> str:
-        if "\x00" in value:
-            raise ValueError("Must not contain NUL characters")  # PostgreSQL cannot store them.
-        return value
+    message: Annotated[MessageText, AfterValidator(_reject_nul)]
 
 
 class CreateTicketRequest(ReplyRequest):
     policy: PolicyName = "standard"
 
 
+DecisionSource = Literal["model", "staff"]
 RoutingState = Literal["pending", "routed", "failed"]
 AnyCategory = Category | CommunityCategory
 AnyQueue = Queue | CommunityQueue
+
+
+class ReviewRequest(BaseModel):
+    """A staff decision on the version the reviewer was looking at."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    expected_version: Annotated[int, Field(ge=1)]
+    category: AnyCategory
+    reason: Annotated[
+        str,
+        StringConstraints(strip_whitespace=True, min_length=1, max_length=1000),
+        AfterValidator(_reject_nul),
+    ]
 
 
 class TicketResult(BaseModel):
@@ -185,11 +204,15 @@ class TicketResult(BaseModel):
     # The last applied queue. It is historical unless routing_state is "routed".
     assigned_queue: AnyQueue | None
     # Below: the decision for the current version, or null while there is none.
+    # A staff decision has no issue, evidence or draft of its own.
+    source: DecisionSource | None = None
     previous_queue: AnyQueue | None = None
     category: AnyCategory | None = None
     active_issue: str | None = None
     evidence: list[Evidence] | None = None
     draft_reply: str | None = None
+    # True when a risky draft was left out. Staff can read it in the ticket history.
+    draft_withheld: bool = False
     language: Language | None = None
     review_required: bool | None = None
     review_reasons: list[ReviewReason] | None = None
@@ -204,15 +227,20 @@ class DecisionRecord(BaseModel):
     previous_queue: AnyQueue | None
     assigned_queue: AnyQueue
     category: AnyCategory
-    active_issue: str
+    active_issue: str | None
     evidence: list[Evidence]
-    draft_reply: str
+    draft_reply: str | None
+    draft_withheld: bool
     language: Language | None
     review_required: bool
     review_reasons: list[ReviewReason]
-    source: Literal["model"]
-    model: str
-    prompt_version: str
+    source: DecisionSource
+    model: str | None
+    prompt_version: str | None
+    # Set only on staff decisions.
+    reviewer: str | None
+    reviewer_reason: str | None
+    reviewed_version: int | None
     created_at: datetime
 
 

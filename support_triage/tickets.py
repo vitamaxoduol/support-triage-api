@@ -15,13 +15,17 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, sessionmaker
 
 from support_triage.database import Message, RoutingDecision, Ticket
+from support_triage.drafts import draft_risks
 from support_triage.provider import (
     COMMUNITY_PROMPT_VERSION,
     CONVERSATION_PROMPT_VERSION,
     TriageError,
     TriageProvider,
 )
+from support_triage.redaction import redact
 from support_triage.schemas import (
+    COMMUNITY_QUEUES,
+    DRAFT_RISKS,
     QUEUES,
     CustomerMessage,
     DecisionRecord,
@@ -43,6 +47,14 @@ class TicketNotFound(Exception):
 
 
 class IdempotencyConflict(Exception):
+    pass
+
+
+class StaleReview(Exception):
+    """The ticket changed after the reviewer read it."""
+
+
+class CategoryNotInPolicy(Exception):
     pass
 
 
@@ -101,36 +113,87 @@ def get_ticket(sessions: Sessions, ticket_id: UUID) -> TicketDetail:
         ticket = session.get(Ticket, ticket_id)
         if ticket is None:
             raise TicketNotFound
-        decisions = session.scalars(
-            select(RoutingDecision)
-            .where(RoutingDecision.ticket_id == ticket_id)
-            .order_by(RoutingDecision.version)
+        return _detail(session, ticket)
+
+
+def review_ticket(
+    sessions: Sessions,
+    ticket_id: UUID,
+    expected_version: int,
+    category: str,
+    reason: str,
+    reviewer: str,
+) -> TicketDetail:
+    """Apply a staff decision as a new version, so any running analysis becomes stale."""
+    with sessions.begin() as session:
+        ticket = session.get(Ticket, ticket_id, with_for_update=True)
+        if ticket is None:
+            raise TicketNotFound
+        if ticket.version != expected_version:
+            raise StaleReview
+        queues = COMMUNITY_QUEUES if ticket.policy == "community" else QUEUES
+        if category not in queues:
+            raise CategoryNotInPolicy
+        reviewed_version = session.scalar(
+            select(func.max(RoutingDecision.version)).where(
+                RoutingDecision.ticket_id == ticket_id
+            )
         )
-        return TicketDetail(
-            ticket_id=ticket.id,
-            policy=ticket.policy,
-            version=ticket.version,
-            routing_state=ticket.routing_state,
-            assigned_queue=ticket.current_queue,
-            created_at=ticket.created_at,
-            updated_at=ticket.updated_at,
-            messages=[
-                StoredMessage(message_id=row.sequence, text=row.body, created_at=row.created_at)
-                for row in _message_rows(session, ticket_id)
-            ],
-            decisions=[
-                DecisionRecord(
-                    version=row.version,
-                    source=row.source,
-                    model=row.model,
-                    prompt_version=row.prompt_version,
-                    created_at=row.created_at,
-                    **_decision_fields(row),
-                    assigned_queue=row.assigned_queue,
-                )
-                for row in decisions
-            ],
+        ticket.version += 1
+        session.add(
+            RoutingDecision(
+                ticket_id=ticket_id,
+                version=ticket.version,
+                previous_queue=ticket.current_queue,
+                assigned_queue=queues[category],
+                category=category,
+                evidence=[],
+                review_reasons=[],
+                source="staff",
+                reviewer=reviewer,
+                reviewer_reason=redact(reason),
+                reviewed_version=reviewed_version,
+            )
         )
+        ticket.current_queue = queues[category]
+        _finish(ticket, "routed")
+        session.flush()
+        return _detail(session, ticket)
+
+
+def _detail(session: Session, ticket: Ticket) -> TicketDetail:
+    decisions = session.scalars(
+        select(RoutingDecision)
+        .where(RoutingDecision.ticket_id == ticket.id)
+        .order_by(RoutingDecision.version)
+    )
+    return TicketDetail(
+        ticket_id=ticket.id,
+        policy=ticket.policy,
+        version=ticket.version,
+        routing_state=ticket.routing_state,
+        assigned_queue=ticket.current_queue,
+        created_at=ticket.created_at,
+        updated_at=ticket.updated_at,
+        messages=[
+            StoredMessage(message_id=row.sequence, text=row.body, created_at=row.created_at)
+            for row in _message_rows(session, ticket.id)
+        ],
+        decisions=[
+            DecisionRecord(
+                version=row.version,
+                model=row.model,
+                prompt_version=row.prompt_version,
+                reviewer=row.reviewer,
+                reviewer_reason=row.reviewer_reason,
+                reviewed_version=row.reviewed_version,
+                created_at=row.created_at,
+                assigned_queue=row.assigned_queue,
+                **_decision_fields(row),
+            )
+            for row in decisions
+        ],
+    )
 
 
 def _fingerprint(**body: str) -> str:
@@ -139,6 +202,8 @@ def _fingerprint(**body: str) -> str:
 
 
 def _accept_ticket(sessions: Sessions, message: str, policy: str, key: str) -> Accepted:
+    # Redact first: a hash of the original could be used to guess a masked number.
+    message = redact(message)
     fingerprint = _fingerprint(message=message, policy=policy)
     with sessions.begin() as session:
         # A concurrent duplicate waits here until the first request commits.
@@ -170,6 +235,7 @@ def _accept_ticket(sessions: Sessions, message: str, policy: str, key: str) -> A
 
 
 def _accept_message(sessions: Sessions, ticket_id: UUID, message: str, key: str) -> Accepted:
+    message = redact(message)
     fingerprint = _fingerprint(message=message)
     with sessions.begin() as session:
         # The row lock puts every write to one ticket in a single order.
@@ -260,6 +326,9 @@ def _analyze(sessions: Sessions, provider: TriageProvider, accepted: Accepted) -
     with sessions.begin() as session:
         ticket = _lock_if_current(session, accepted.ticket_id, attempt)
         if ticket is not None:
+            staff_queue = _latest_staff_queue(session, ticket.id)
+            if staff_queue not in (None, values["assigned_queue"]):
+                values["review_reasons"].append("differs_from_staff_review")
             session.add(
                 RoutingDecision(
                     ticket_id=ticket.id,
@@ -277,6 +346,15 @@ def _analyze(sessions: Sessions, provider: TriageProvider, accepted: Accepted) -
         return _result(session, accepted)
 
 
+def _latest_staff_queue(session: Session, ticket_id: UUID) -> str | None:
+    return session.scalar(
+        select(RoutingDecision.assigned_queue)
+        .where(RoutingDecision.ticket_id == ticket_id, RoutingDecision.source == "staff")
+        .order_by(RoutingDecision.version.desc())
+        .limit(1)
+    )
+
+
 def _decide(attempt: Attempt, provider: TriageProvider) -> dict[str, Any]:
     if attempt.policy == "community":
         community = triage_community(attempt.messages, provider)
@@ -291,6 +369,7 @@ def _decide(attempt: Attempt, provider: TriageProvider) -> dict[str, Any]:
             "prompt_version": COMMUNITY_PROMPT_VERSION,
         }
     standard = triage_conversation(attempt.messages, provider)
+    reasons = ["unclear_request"] if standard.category == "unclear" else []
     return {
         "category": standard.category,
         "assigned_queue": QUEUES[standard.category],
@@ -298,7 +377,7 @@ def _decide(attempt: Attempt, provider: TriageProvider) -> dict[str, Any]:
         "evidence": [item.model_dump() for item in standard.evidence],
         "draft_reply": standard.draft_reply,
         "language": None,
-        "review_reasons": ["unclear_request"] if standard.category == "unclear" else [],
+        "review_reasons": reasons + draft_risks(standard.draft_reply),
         "prompt_version": CONVERSATION_PROMPT_VERSION,
     }
 
@@ -324,11 +403,13 @@ def _finish(ticket: Ticket, routing_state: str) -> None:
 
 def _decision_fields(row: RoutingDecision) -> dict[str, Any]:
     return {
+        "source": row.source,
         "previous_queue": row.previous_queue,
         "category": row.category,
         "active_issue": row.active_issue,
         "evidence": row.evidence,
         "draft_reply": row.draft_reply,
+        "draft_withheld": not DRAFT_RISKS.isdisjoint(row.review_reasons),
         "language": row.language,
         "review_required": bool(row.review_reasons),
         "review_reasons": row.review_reasons,
@@ -339,6 +420,9 @@ def _result(session: Session, accepted: Accepted) -> TicketResult:
     # The lock keeps an analysis from finishing between these two reads.
     ticket = session.get_one(Ticket, accepted.ticket_id, with_for_update=True)
     decision = session.get(RoutingDecision, (ticket.id, ticket.version))
+    fields = _decision_fields(decision) if decision is not None else {}
+    if fields.get("draft_withheld"):
+        fields["draft_reply"] = None
     return TicketResult(
         ticket_id=ticket.id,
         message_id=accepted.message_id,
@@ -347,5 +431,5 @@ def _result(session: Session, accepted: Accepted) -> TicketResult:
         routing_state=ticket.routing_state,
         superseded=accepted.message_version < ticket.version,
         assigned_queue=ticket.current_queue,
-        **(_decision_fields(decision) if decision is not None else {}),
+        **fields,
     )
