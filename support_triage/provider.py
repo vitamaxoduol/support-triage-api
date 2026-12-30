@@ -197,6 +197,8 @@ class GeminiProvider:
         except errors.APIError as exc:
             if exc.code == 429:
                 raise TriageError(503, "Gemini quota is exhausted.") from exc
+            if exc.code == 503:
+                raise TriageError(503, "Gemini is busy. Try again shortly.") from exc
             if exc.code in (408, 504):
                 raise TriageError(504, "Gemini request timed out.") from exc
             raise TriageError(502, "Gemini request failed.") from exc

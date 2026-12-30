@@ -3,7 +3,9 @@ from typing import TypeVar
 
 from pydantic import BaseModel, ValidationError
 
+from support_triage.drafts import draft_risks
 from support_triage.provider import TriageError, TriageProvider
+from support_triage.redaction import redact
 from support_triage.schemas import (
     COMMUNITY_QUEUES,
     QUEUES,
@@ -41,14 +43,22 @@ def triage_ticket(
             [CustomerMessage(message_id=1, text=ticket.message)], provider
         )
 
+    message = redact(ticket.message)
     result = _validate_output(
-        provider.generate(ticket.message),
+        provider.generate(message),
         ModelTriage,
-        lambda output: output.evidence_quote in ticket.message,
+        lambda output: output.evidence_quote in message,
     )
     return TriageResponse(
         **result.model_dump(), assigned_queue=QUEUES[result.category]
     )
+
+
+def _redacted(messages: Sequence[CustomerMessage]) -> list[CustomerMessage]:
+    return [
+        CustomerMessage(message_id=message.message_id, text=redact(message.text))
+        for message in messages
+    ]
 
 
 def _texts_by_id(messages: Sequence[CustomerMessage]) -> dict[int, str]:
@@ -68,7 +78,11 @@ def _quotes_match(evidence: Sequence[Evidence], texts: dict[int, str]) -> bool:
 def triage_conversation(
     messages: Sequence[CustomerMessage], provider: TriageProvider
 ) -> ConversationModelTriage:
-    """Triage one standard-policy ticket's messages, ordered oldest first."""
+    """Triage one standard-policy ticket's messages, ordered oldest first.
+
+    Messages are redacted here, and evidence is checked against the redacted text.
+    """
+    messages = _redacted(messages)
     texts = _texts_by_id(messages)
     return _validate_output(
         provider.generate_conversation(messages),
@@ -82,9 +96,9 @@ def triage_community(
 ) -> CommunityTriageResponse:
     """Triage one ticket's customer messages, ordered oldest first.
 
-    Evidence is checked against the same text the provider receives, so any
-    redaction must happen before this call.
+    Messages are redacted here, and evidence is checked against the redacted text.
     """
+    messages = _redacted(messages)
     texts = _texts_by_id(messages)
     result = _validate_output(
         provider.generate_community(messages),
@@ -118,4 +132,4 @@ def review_reasons(result: CommunityModelTriage) -> list[ReviewReason]:
         reasons.append("unclear_request")
     if result.language == "unknown":
         reasons.append("language_unknown")
-    return reasons
+    return reasons + draft_risks(result.draft_reply)

@@ -45,6 +45,8 @@ def test_blank_key(client, sdk, monkeypatch, key):
         (TimeoutError("SECRET customer data"), 504, "Gemini request timed out."),
         (errors.ServerError(504, {}), 504, "Gemini request timed out."),
         (errors.ClientError(408, {}), 504, "Gemini request timed out."),
+        (errors.ServerError(503, {"error": {"message": "SECRET customer data"}}),
+         503, "Gemini is busy. Try again shortly."),
         (errors.ServerError(500, {}), 502, "Gemini request failed."),
         (errors.ClientError(403, {}), 502, "Gemini request failed."),
         (httpx2.ConnectError("SECRET customer data"), 502, "Gemini request failed."),

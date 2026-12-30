@@ -9,6 +9,7 @@ from sqlalchemy import (
     DateTime,
     Engine,
     ForeignKey,
+    ForeignKeyConstraint,
     Text,
     UniqueConstraint,
     create_engine,
@@ -72,7 +73,23 @@ class Message(Base):
 
 
 class RoutingDecision(Base):
+    """An applied routing change, made by the model or by a staff reviewer."""
+
     __tablename__ = "routing_decisions"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["ticket_id", "reviewed_version"],
+            ["routing_decisions.ticket_id", "routing_decisions.version"],
+            name="fk_routing_decisions_reviewed",
+        ),
+        CheckConstraint(
+            "(source = 'model' AND num_nulls(active_issue, draft_reply, model, prompt_version) = 0"
+            " AND num_nonnulls(reviewer, reviewer_reason, reviewed_version) = 0)"
+            " OR (source = 'staff' AND num_nulls(reviewer, reviewer_reason) = 0"
+            " AND num_nonnulls(active_issue, draft_reply, model, prompt_version) = 0)",
+            name="ck_routing_decisions_source",
+        ),
+    )
 
     # The primary key allows at most one applied decision per ticket version.
     ticket_id: Mapped[UUID] = mapped_column(ForeignKey("tickets.id"), primary_key=True)
@@ -80,14 +97,18 @@ class RoutingDecision(Base):
     previous_queue: Mapped[str | None]
     assigned_queue: Mapped[str]
     category: Mapped[str]
-    active_issue: Mapped[str]
+    active_issue: Mapped[str | None]
     evidence: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
-    draft_reply: Mapped[str]
+    draft_reply: Mapped[str | None]
     language: Mapped[str | None]
     review_reasons: Mapped[list[str]] = mapped_column(JSONB)
     source: Mapped[str]
-    model: Mapped[str]
-    prompt_version: Mapped[str]
+    model: Mapped[str | None]
+    prompt_version: Mapped[str | None]
+    # Staff reviews only. reviewed_version is the decision that was reviewed, if any.
+    reviewer: Mapped[str | None]
+    reviewer_reason: Mapped[str | None]
+    reviewed_version: Mapped[int | None]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
