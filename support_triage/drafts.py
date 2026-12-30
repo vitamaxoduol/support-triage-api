@@ -23,8 +23,11 @@ _WILL_DO = (
     r"|process|fix|resolve|escalate|send|refund)\b"
 )
 _CLAIMS = re.compile(
-    # "has been approved", "is now fixed", "will be sent". Not "have you updated".
-    r"(?<!\byou )\b(?:has|have|was|were|is|are|been|be)\s+(?!you\b)(?:\w+\s+){0,2}?" + _DONE
+    # "has been approved", "is now fixed", "will be sent". Not "have you updated",
+    # "is not resolved" or "should be sent". "Has not been approved" is still a claim.
+    r"(?<!\byou )\b(?:has|have|was|were|is|are|been|(?:will|going\s+to)\s+be)\s+(?!you\b)"
+    r"(?!(?:\w+\s+)?not\s+(?:been\s+|yet\s+)?(?:changed|updated|resolved|fixed)\b)"
+    r"(?:\w+\s+){0,2}?" + _DONE
     # "we've sent", "I approved"
     + r"|\b(?:we|i)(?:['’]ve|\s+have)?\s+(?:\w+\s+)?" + _DONE
     + r"|\byou(?:['’]re|\s+are|\s+will\s+be)\s+(?:now\s+)?(?:eligible|approved|paid)\b"
@@ -42,22 +45,38 @@ _CLAIMS = re.compile(
     r"|\b(?:utapokea|utalipwa|unastahili|umestahili)\b",
     re.IGNORECASE,
 )
+# What the customer reported or asked, which a draft may repeat: "an SMS saying the money
+# was sent". It ends at a comma, or where the draft turns to "we" or "your".
+_REPEATED = re.compile(
+    r"\bsorry\s+to\s+hear\b(?:(?!\b(?:we|i|our)\b)[^,.?!;\n])*"
+    r"|\b(?:saying|whether|if|when|inayosema|unaosema|ujumbe\s+wa)\b"
+    r"(?:(?!\b(?:we|i|our|your?)\b)[^,.?!;\n])*",
+    re.IGNORECASE,
+)
 _ASKS = (
     r"\b(?:share|send|provide|give|tell|confirm|enter|reply|submit|type|what(?:['’]s|\s+is)"
-    r"|need|require|tuma|tutumie|tupe|nipe|tuambie|toa|andika|weka|jibu|thibitisha|taja|shiriki)\b"
+    r"|need|require|tuma|tutumie|tupe|nipe|tuambie|toa|andika|weka|jibu|thibitisha|taja|shiriki)\b(?!\s+you\b)"  # Not "send you".
 )
 _SECRETS = (
     r"\b(?:pins?|otps?|passwords?|passcodes?|cvv|(?:verification|security|one[- ]time)\s+codes?"
-    r"|card\s+numbers?|national\s+id|id\s+number|nywila|nenosiri|kitambulisho|msimbo"
+    r"|card\s+numbers?|national\s+id|id\s+number|number\s+or\s+id|nywila|nenosiri|kitambulisho|msimbo(?!\s+wa\s+muamala)"
     r"|(?:namba|nambari)\s+ya\s+(?:siri|kitambulisho))\b"
 )
 _REQUESTS = re.compile(_ASKS + r"[^.?!\n]*" + _SECRETS, re.IGNORECASE)
+_WARNING = re.compile(r"\b(?:do\s+not|don['’]t|never)\s+(?:ever\s+)?" + _ASKS, re.IGNORECASE)
+# Context for a request, not the thing requested: "about the error when entering your PIN".
+_CONTEXT = re.compile(
+    r"\b(?:about|when|while|whether|so\s+(?:that\s+)?(?:we|our)|ili|kisha|jinsi|kama)\b"
+    r"(?:(?!" + _ASKS + r")[^,.?!;\n])*",
+    re.IGNORECASE,
+)
 
 
 def draft_risks(draft: str) -> list[ReviewReason]:
     risks: list[ReviewReason] = []
-    if _CLAIMS.search(draft):
+    if _CLAIMS.search(_REPEATED.sub(" ", draft)):
         risks.append("draft_claims_action")
-    if _REQUESTS.search(draft):
+    # A warning becomes a sentence break, so a real request beside it is still found.
+    if _REQUESTS.search(_CONTEXT.sub(" ", _WARNING.sub(".", draft))):
         risks.append("draft_requests_secret")
     return risks

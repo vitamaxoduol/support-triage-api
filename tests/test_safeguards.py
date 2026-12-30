@@ -125,6 +125,59 @@ def test_ordinary_drafts_are_not_flagged(draft):
     assert draft_risks(draft) == []
 
 
+@pytest.mark.parametrize("draft", [
+    # Warnings not to share a secret.
+    "Please do not share your PIN or any verification code with us.",
+    "Please don't share your PIN or passwords with anyone.",
+    "Please reply with the time of the transfer (do not share your PIN with anyone).",
+    "We will never need your PIN.",
+    # A secret or ID is mentioned, but not requested.
+    "Could you please provide more details about the error message you see when entering"
+    " your password?",
+    "Tafadhali thibitisha namba yako ya simu ili tukusaidie na nenosiri lako.",
+    "Tafadhali tuambie jina sahihi kama linavyoandikwa kwenye kitambulisho chako.",
+    "Tafadhali tutumie tarehe na msimbo wa muamala.",
+    # Repeating what the customer reported or asked.
+    "We understand you received an SMS saying the money was sent, but your M-Pesa balance"
+    " has not changed.",
+    "We are sorry to hear your payment was sent to another person's phone by mistake.",
+    "We have received your question about when the next round of support will be sent.",
+    "Umepokea SMS inayosema pesa zimetumwa, lakini balance yako haijabadilika.",
+    "We are sorry it is still not resolved.",
+    "We are sorry you are still waiting for this to be resolved.",
+    "Could you tell us whether the app was updated recently?",
+    "Which phone number should the payment be sent to?",
+])
+def test_false_alarms_from_real_drafts_are_not_flagged(draft):
+    """Wording from drafts saved in evaluation/results that was flagged by mistake."""
+    assert draft_risks(draft) == []
+
+
+@pytest.mark.parametrize(("draft", "risk"), [
+    # The same sentence patterns with a real risk next to the harmless part.
+    ("Do not share your PIN with anyone and send us your ID number.", "draft_requests_secret"),
+    ("Don't worry, just send your PIN.", "draft_requests_secret"),
+    ("Do not hesitate to send your PIN.", "draft_requests_secret"),
+    ("So that we can verify you please send your PIN.", "draft_requests_secret"),
+    ("Could you please provide your registered phone number and ID number so we can check your"
+     " status?", "draft_requests_secret"),
+    ("Please do not share your password. Please reply with your phone number or ID details.",
+     "draft_requests_secret"),
+    ("Tafadhali tutumie jina sahihi kama lilivyo kwenye kitambulisho chako, pamoja na namba ya"
+     " kitambulisho chako.", "draft_requests_secret"),
+    ("You received an SMS saying the money was sent, and your payment was approved.",
+     "draft_claims_action"),
+    ("Your payment has not been approved.", "draft_claims_action"),
+    ("We understand your payment was approved.", "draft_claims_action"),
+    ("We are sorry to hear that, and we have fixed it.", "draft_claims_action"),
+    ("If it still fails we will look into it.", "draft_claims_action"),
+    ("Your money is going to be sent today.", "draft_claims_action"),
+    ("Tunathibitisha kwamba pesa zimetumwa.", "draft_claims_action"),
+])
+def test_risks_beside_harmless_wording_are_still_flagged(draft, risk):
+    assert draft_risks(draft) == [risk]
+
+
 @pytest.mark.parametrize("policy", ["standard", "community"])
 def test_single_messages_are_masked_before_the_provider(client, fake_provider, model_output, policy):
     masked = "Niliitwa kwa [PHONE], bado sijapokea malipo"
