@@ -224,15 +224,47 @@ and 8 do not. Model: `gemini-embedding-2`, 768 dimensions.
 - **The miss:** "Can my neighbour anichukulie pesa this month?" found the payment dates, not
   the rule about someone else collecting.
 
-**Not measured yet:** whether the replies use the policy correctly, and whether the model
-declines when it should. Run `python -m support_triage.policies replies --live` for that.
-
 **Limits:** Claude wrote the policies, questions and labels. Sixteen sections are far fewer
 than a real programme has, which makes the search easier. No fluent speaker has reviewed
 the Kiswahili policies. The ticket endpoint also searches for the model's summary of the
 issue, which this test does not cover.
 
 To rebuild the tables without calls: `python -m support_triage.policies evaluate`.
+
+## Policy replies, 2026-12-31
+
+Do the suggested replies use the right policy? This is the same 60 questions, with the
+sections the application would find. Model: `gemini-3.5-flash-lite`, prompt
+`policy-reply-v1`, which was written before the run and not changed.
+
+| Measure | Development | Test |
+|---|---|---|
+| Answered, quoting the right section | 13/14 | **31/32** |
+| Declined, when no policy applies | 6/6 | 8/8 |
+| Rejected by the Python checks | 0 | 0 |
+
+The search declined 11 of the 14 unanswerable questions without calling the model. The model
+declined the other three, although it was shown related policies.
+
+Quoting the right section does not make a reply good. Claude also read all 44 replies next
+to the policies. None contradicted a policy, but the table hides these problems:
+
+- **Wrong language:** `test-10` is in English and got a Kiswahili reply. It also left out the
+  warning not to send the extra money to a caller.
+- **Not written to the customer:** 12 replies copy the policy's wording, such as "the
+  customer should install the latest version", instead of "you". Staff must rewrite them.
+- **A promise:** `dev-09` says that staff will call the customer, which the prompt forbids.
+  The draft check flagged it. The other four warnings were on correct policy statements,
+  such as "payments are sent between the 1st and the 5th".
+- **Two missed answers:** `dev-04` declined a question about a neighbour receiving more.
+  `test-20` declined because the search had not found the right section.
+
+**Limits:** One run, on single messages rather than conversations. The search cut-off had
+already been changed after seeing these test questions, so 31/32 is not a clean held-out
+result. No fluent speaker has reviewed the Kiswahili replies. The run made 52 calls: three
+failed because Gemini was busy and were repeated.
+
+To rebuild the table without calls: `python -m support_triage.policies replies`.
 
 ## Results on Claude Haiku 5.5, 2026-12-30
 
