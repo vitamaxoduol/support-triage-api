@@ -1,0 +1,60 @@
+{"id": "dev-01", "split": "development", "language": "en", "question": "Which day of the month do you usually pay people?", "expected_section": "payment-dates-1"}
+{"id": "dev-02", "split": "development", "language": "mixed", "question": "Nimepata text ya payment, je hiyo inamaanisha money iko kwa simu yangu?", "expected_section": "payment-dates-2"}
+{"id": "dev-03", "split": "development", "language": "sw", "question": "Sijaona pesa za mwezi uliopita hadi leo. Nifanye nini?", "expected_section": "missing-payments-1"}
+{"id": "dev-04", "split": "development", "language": "en", "question": "You sent me 1,500 but my neighbour in the same group got 3,000.", "expected_section": "missing-payments-2"}
+{"id": "dev-05", "split": "development", "language": "sw", "question": "Pesa ziliingia mara mbili mwezi huu.", "expected_section": "extra-payments-1"}
+{"id": "dev-06", "split": "development", "language": "mixed", "question": "Agent ananiambia nimpe 200 bob ndio anipe cash yangu. Ni sawa?", "expected_section": "extra-payments-2"}
+{"id": "dev-07", "split": "development", "language": "sw", "question": "Nataka kuingizwa kwenye orodha ya wanaosaidiwa. Naanzia wapi?", "expected_section": "registration-1"}
+{"id": "dev-08", "split": "development", "language": "en", "question": "My surname is misspelled in your records.", "expected_section": "registration-2"}
+{"id": "dev-09", "split": "development", "language": "mixed", "question": "Nimechange line, cash ziingie kwa number mpya.", "expected_section": "phone-and-collection-1"}
+{"id": "dev-10", "split": "development", "language": "sw", "question": "Mimi ni mgonjwa. Je, kaka yangu anaweza kunichukulia pesa?", "expected_section": "phone-and-collection-2"}
+{"id": "dev-11", "split": "development", "language": "mixed", "question": "Siremember PIN yangu, naipata aje tena?", "expected_section": "signing-in-1"}
+{"id": "dev-12", "split": "development", "language": "en", "question": "It says too many attempts. How long must I wait?", "expected_section": "signing-in-2"}
+{"id": "dev-13", "split": "development", "language": "sw", "question": "Programu inajizima kila ninapoifungua.", "expected_section": "app-problems-1"}
+{"id": "dev-14", "split": "development", "language": "en", "question": "A man rang me and wanted the numbers I use to log in.", "expected_section": "safety-and-complaints-1"}
+{"id": "dev-15", "split": "development", "language": "en", "question": "Can you lend me money until next month?", "expected_section": null}
+{"id": "dev-16", "split": "development", "language": "sw", "question": "Je, mnatoa mbegu na mbolea kwa wakulima?", "expected_section": null}
+{"id": "dev-17", "split": "development", "language": "mixed", "question": "Mna job vacancy yoyote kwa office yenu?", "expected_section": null}
+{"id": "dev-18", "split": "development", "language": "en", "question": "What is the weather going to be like in Kisumu tomorrow?", "expected_section": null}
+{"id": "dev-19", "split": "development", "language": "sw", "question": "Mtoto wangu anahitaji karo ya shule. Mnalipia?", "expected_section": null}
+{"id": "dev-20", "split": "development", "language": "mixed", "question": "Hospital gani iko karibu na mimi?", "expected_section": null}
+{"id": "test-01", "split": "test", "language": "sw", "question": "Mnatuma pesa siku gani za mwezi?", "expected_section": "payment-dates-1"}
+{"id": "test-02", "split": "test", "language": "en", "question": "It is the 3rd today and nothing has come. Is that normal?", "expected_section": "payment-dates-1"}
+{"id": "test-03", "split": "test", "language": "sw", "question": "Ujumbe unasema nimelipwa lakini salio ni lile lile.", "expected_section": "payment-dates-2"}
+{"id": "test-04", "split": "test", "language": "mixed", "question": "Niliget message ya malipo but M-Pesa balance haijaongezeka.", "expected_section": "payment-dates-2"}
+{"id": "test-05", "split": "test", "language": "sw", "question": "Leo ni tarehe 20 na bado sijapokea chochote.", "expected_section": "missing-payments-1"}
+{"id": "test-06", "split": "test", "language": "en", "question": "How do I tell you that last month's money never came?", "expected_section": "missing-payments-1"}
+{"id": "test-07", "split": "test", "language": "sw", "question": "Pesa zangu zilienda kwa namba ya mtu nisiyemjua.", "expected_section": "missing-payments-2"}
+{"id": "test-08", "split": "test", "language": "mixed", "question": "Nilipata half ya amount ile niliambiwa.", "expected_section": "missing-payments-2"}
+{"id": "test-09", "split": "test", "language": "sw", "question": "Nimepata pesa zaidi ya kawaida. Je, nizirudishe vipi?", "expected_section": "extra-payments-1"}
+{"id": "test-10", "split": "test", "language": "en", "question": "I received this month's support two times. Can I spend it?", "expected_section": "extra-payments-1"}
+{"id": "test-11", "split": "test", "language": "sw", "question": "Je, kuna gharama yoyote ya kupokea msaada?", "expected_section": "extra-payments-2"}
+{"id": "test-12", "split": "test", "language": "mixed", "question": "Chief anataka cut ya pesa yangu, is that allowed?", "expected_section": "extra-payments-2"}
+{"id": "test-13", "split": "test", "language": "sw", "question": "Mama yangu hajawahi kusajiliwa. Anahitaji kuleta nini?", "expected_section": "registration-1"}
+{"id": "test-14", "split": "test", "language": "en", "question": "If I sign up, will I definitely be helped?", "expected_section": "registration-1"}
+{"id": "test-15", "split": "test", "language": "sw", "question": "Nimepata mtoto. Nitamwongezaje kwenye familia yangu?", "expected_section": "registration-2"}
+{"id": "test-16", "split": "test", "language": "mixed", "question": "My wife alifariki, mtoe kwa household yetu.", "expected_section": "registration-2"}
+{"id": "test-17", "split": "test", "language": "sw", "question": "Simu yangu iliibiwa pamoja na laini. Pesa zitaenda wapi?", "expected_section": "phone-and-collection-1"}
+{"id": "test-18", "split": "test", "language": "en", "question": "I have moved from my old Safaricom number to another one.", "expected_section": "phone-and-collection-1"}
+{"id": "test-19", "split": "test", "language": "sw", "question": "Nimevunjika mguu na siwezi kufika. Binti yangu aje badala yangu?", "expected_section": "phone-and-collection-2"}
+{"id": "test-20", "split": "test", "language": "mixed", "question": "Can my neighbour anichukulie pesa this month?", "expected_section": "phone-and-collection-2"}
+{"id": "test-21", "split": "test", "language": "sw", "question": "Nimesahau nywila yangu.", "expected_section": "signing-in-1"}
+{"id": "test-22", "split": "test", "language": "en", "question": "Can you tell me what my PIN is? I no longer know it.", "expected_section": "signing-in-1"}
+{"id": "test-23", "split": "test", "language": "sw", "question": "Nilikosea PIN mara tatu na sasa siwezi kuingia.", "expected_section": "signing-in-2"}
+{"id": "test-24", "split": "test", "language": "mixed", "question": "Account yangu imeblockiwa, itafunguka lini?", "expected_section": "signing-in-2"}
+{"id": "test-25", "split": "test", "language": "sw", "question": "Skrini inabaki nyeupe nikifungua programu.", "expected_section": "app-problems-1"}
+{"id": "test-26", "split": "test", "language": "en", "question": "Your application freezes every time I tap a button.", "expected_section": "app-problems-1"}
+{"id": "test-27", "split": "test", "language": "sw", "question": "Nina simu ya kabambe tu. Je, bado nitalipwa?", "expected_section": "app-problems-2"}
+{"id": "test-28", "split": "test", "language": "mixed", "question": "Sina smartphone, nitatumia hii service aje?", "expected_section": "app-problems-2"}
+{"id": "test-29", "split": "test", "language": "sw", "question": "Mtu alinipigia akitaka msimbo uliotumwa kwa simu yangu.", "expected_section": "safety-and-complaints-1"}
+{"id": "test-30", "split": "test", "language": "en", "question": "I gave my PIN to someone who said he worked for you.", "expected_section": "safety-and-complaints-1"}
+{"id": "test-31", "split": "test", "language": "sw", "question": "Mfanyakazi wenu alinitukana. Nimweleze nani?", "expected_section": "safety-and-complaints-2"}
+{"id": "test-32", "split": "test", "language": "mixed", "question": "Sikubaliani na decision yenu, nawezaje ku-appeal?", "expected_section": "safety-and-complaints-2"}
+{"id": "test-33", "split": "test", "language": "en", "question": "Do you give out blankets or mosquito nets?", "expected_section": null}
+{"id": "test-34", "split": "test", "language": "sw", "question": "Ofisi yenu inafunguliwa saa ngapi siku ya Jumamosi?", "expected_section": null}
+{"id": "test-35", "split": "test", "language": "mixed", "question": "Naeza pata loan ya kuanzisha business?", "expected_section": null}
+{"id": "test-36", "split": "test", "language": "en", "question": "How do I renew my passport?", "expected_section": null}
+{"id": "test-37", "split": "test", "language": "sw", "question": "Ng'ombe wangu ni mgonjwa. Mna daktari wa mifugo?", "expected_section": null}
+{"id": "test-38", "split": "test", "language": "mixed", "question": "Mnaeza nisaidia na lawyer kwa case ya shamba?", "expected_section": null}
+{"id": "test-39", "split": "test", "language": "en", "question": "What is the exact amount each family gets?", "expected_section": null}
+{"id": "test-40", "split": "test", "language": "sw", "question": "Je, mpango huu utaisha mwaka gani?", "expected_section": null}

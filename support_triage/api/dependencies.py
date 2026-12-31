@@ -11,6 +11,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from support_triage.database import session_factory
 from support_triage.providers.base import TriageProvider
+from support_triage.providers.embeddings import EmbeddingProvider, get_embedder
 from support_triage.providers.gemini import get_provider
 from support_triage.services import tickets
 
@@ -74,6 +75,7 @@ def get_sessions() -> tickets.Sessions:
 Sessions = Annotated[tickets.Sessions, Depends(get_sessions)]
 Reviewer = Annotated[str, Depends(require_reviewer)]
 Provider = Annotated[TriageProvider, Depends(get_provider)]
+Embedder = Annotated[EmbeddingProvider, Depends(get_embedder)]
 IdempotencyKey = Annotated[
     str, Header(min_length=1, max_length=255, pattern=r"^[\x21-\x7e]+$")
 ]

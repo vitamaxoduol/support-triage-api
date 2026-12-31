@@ -5,6 +5,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Response
 
 from support_triage.api.dependencies import (
+    Embedder,
     IdempotencyKey,
     Provider,
     Reviewer,
@@ -13,12 +14,15 @@ from support_triage.api.dependencies import (
 )
 from support_triage.schemas import (
     CreateTicketRequest,
+    PolicyReply,
     ReplyRequest,
     ReviewRequest,
     TicketDetail,
     TicketResult,
 )
 from support_triage.services import tickets
+from support_triage.services.policies import PoliciesNotIndexed
+from support_triage.services.policy_replies import NoPoliciesForTicket, suggest_reply
 
 KEY_REUSED = "Idempotency-Key was already used with a different request."
 NOT_FOUND = "Ticket not found."
@@ -88,3 +92,18 @@ def review_ticket(
         raise HTTPException(409, "The ticket has changed. Read it again before reviewing.") from None
     except tickets.CategoryNotInPolicy:
         raise HTTPException(422, "The category is not part of this ticket's policy.") from None
+
+
+@router.post("/{ticket_id:uuid}/policy-reply")
+def suggest_policy_reply(
+    ticket_id: UUID, sessions: Sessions, provider: Provider, embedder: Embedder
+) -> PolicyReply:
+    """Suggest a reply that cites policy. Nothing is stored or sent."""
+    try:
+        return suggest_reply(sessions, provider, embedder, ticket_id)
+    except tickets.TicketNotFound:
+        raise HTTPException(404, NOT_FOUND) from None
+    except NoPoliciesForTicket:
+        raise HTTPException(422, "Policies cover community tickets only.") from None
+    except PoliciesNotIndexed:
+        raise HTTPException(503, "The policy search index is empty.") from None

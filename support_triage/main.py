@@ -10,7 +10,7 @@ from support_triage.services.tickets import AnalysisFailed
 
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="support-triage-api", version="1.2.0")
+app = FastAPI(title="support-triage-api", version="1.3.0")
 app.include_router(tickets.router)
 app.include_router(triage.router)
 

@@ -25,7 +25,7 @@ INVALID_OUTPUT = "Gemini returned invalid output."
 Output = TypeVar("Output", bound=BaseModel)
 
 
-def _validate_output(
+def validate_output(
     raw_output: str, schema: type[Output], evidence_is_exact: Callable[[Output], bool]
 ) -> Output:
     try:
@@ -46,7 +46,7 @@ def triage_ticket(
         )
 
     message = redact(ticket.message)
-    result = _validate_output(
+    result = validate_output(
         provider.generate(message),
         ModelTriage,
         lambda output: output.evidence_quote in message,
@@ -86,7 +86,7 @@ def triage_conversation(
     """
     messages = _redacted(messages)
     texts = _texts_by_id(messages)
-    return _validate_output(
+    return validate_output(
         provider.generate_conversation(messages),
         ConversationModelTriage,
         lambda output: _quotes_match(output.evidence, texts),
@@ -102,7 +102,7 @@ def triage_community(
     """
     messages = _redacted(messages)
     texts = _texts_by_id(messages)
-    result = _validate_output(
+    result = validate_output(
         provider.generate_community(messages),
         CommunityModelTriage,
         lambda output: _quotes_match(output.evidence, texts),

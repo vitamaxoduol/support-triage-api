@@ -292,6 +292,46 @@ standard policy, whose response has no review fields, does not check it. These a
 keyword checks. They can miss a risky draft or flag a safe one, and the Kiswahili
 wording has not been reviewed by a fluent speaker, so staff must read every draft.
 
+## Replies that cite policy
+
+`POST /tickets/{id}/policy-reply` suggests a reply to a community ticket from the policies
+in [`knowledge/`](knowledge/README.md). The policies are fictional, in English and
+Kiswahili. Staff see the draft, the quoted policy and the sections that were found:
+
+```json
+{
+  "answered": true,
+  "draft_reply": "Payments count as missing after the 10th of the month. Which month is missing?",
+  "citations": [{"section_id": "missing-payments-1", "quote": "A payment counts as missing after the 10th of the month."}],
+  "draft_warnings": []
+}
+```
+
+This example is illustrative, and leaves out some fields.
+
+1. The latest message and the ticket's unresolved issue, both already masked, are turned
+   into vectors with `gemini-embedding-2` and compared with every policy section. A
+   Kiswahili question can find an English policy.
+2. If no section is close enough, the answer is `"answered": false` and no reply is written.
+3. Otherwise Gemini gets up to three sections. It must quote them or decline.
+4. Python rejects the reply unless every quote is an exact part of a section it was given.
+   An exact quote does not prove that the draft follows the policy, so staff must check it.
+
+A suggestion is not stored or sent, and it never changes the queue. The draft is always
+shown to staff, with any [draft check](#draft-checks) result in `draft_warnings`. A correct
+statement of policy, such as "payments are sent by the 5th", can also cause a warning.
+
+Create the table and fill the search index before the first use, and update the index after
+editing a policy:
+
+```bash
+python -m alembic upgrade head
+python -m support_triage.policies index          # shows how many sections would be embedded
+python -m support_triage.policies index --live   # sends the policy text to Gemini
+```
+
+[docs/evaluation.md](docs/evaluation.md#policy-search-2026-12-31) has the search results.
+
 ## Run every test
 
 This includes the PostgreSQL tests. Each run creates and drops its
@@ -302,8 +342,8 @@ TEST_DATABASE_URL=postgresql://triage:triage-local-only@127.0.0.1:5433/triage \
   python -m pytest
 ```
 
-Verification on **2026-12-31**: **439 tests passed** with PostgreSQL 16; without
-a database, 366 passed and 73 were skipped. The conversation steps of the live demo
+Verification on **2026-12-31**: **475 tests passed** with PostgreSQL 16; without
+a database, 390 passed and 85 were skipped. The conversation steps of the live demo
 matched every expected queue on `gemini-3.5-flash-lite`. That is a smoke check, **not an
 accuracy measurement**. In one live try of the injection message, Gemini did
 not confirm the payment, but its draft promised a follow-up nobody had arranged. The
@@ -400,6 +440,7 @@ wording and other languages. Gemini routed 51 of these correctly and Claude all 
 - `support_triage/services/`: routing rules, stored tickets, masking and draft checks.
 - `support_triage/providers/`: Gemini, the Claude benchmark option, and the prompts.
 - `support_triage/schemas/`, `support_triage/models/`: validated shapes and database tables.
+- `knowledge/`: fictional policies in English and Kiswahili.
 - `evaluation/`, `examples/`, `migrations/`, `tests/`: data, migrations and tests.
 
 [docs/architecture.md](docs/architecture.md) describes each file and how a message moves
