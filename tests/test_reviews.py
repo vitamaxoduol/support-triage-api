@@ -213,6 +213,7 @@ def test_messages_stored_before_redaction_are_masked_for_the_provider(api, provi
 @pytest.mark.parametrize(("draft", "risk"), [
     ("Good news, your payment was approved.", "draft_claims_action"),
     ("Please send your M-Pesa PIN.", "draft_requests_secret"),
+    ("Is [PHONE] still your number?", "draft_has_placeholder"),
 ])
 def test_risky_drafts_are_withheld(api, provider, draft, risk):
     """The model obeys an injected instruction. The application still does not."""

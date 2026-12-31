@@ -247,6 +247,48 @@ def test_ordinary_kiswahili_drafts_are_not_flagged(draft):
     assert draft_risks(draft) == []
 
 
+@pytest.mark.parametrize("draft", [
+    # From saved drafts that were missed.
+    "Hello, we have received your report regarding the November payment and are looking into it.",
+    "We have received your submission and are reviewing it.",
+    "Tafadhali subiri huku tukitafiti suala hili.",
+    # The same promises in other common forms.
+    "I have noted this and am now checking it.",
+    "Tafadhali subiri wakati tukiangalia malipo yako.",
+    "Tunaendelea kuchunguza suala hili.",
+])
+def test_promises_later_in_a_sentence_are_flagged(draft):
+    assert draft_risks(draft) == ["draft_claims_action"]
+
+
+@pytest.mark.parametrize("draft", [
+    # From saved drafts.
+    "Tafadhali thibitisha namba yako ya [PHONE] ili tusaidie kuchunguza pesa iliyosalia.",
+    "Kiasi kilichofika ni shilingi 2,000 badala ya zilizoelezwa kwenye [PAYMENT_REF].",
+    # A blank that the model left for staff to fill in.
+    "Hello [Customer Name], which phone do you use?",
+])
+def test_placeholders_are_flagged(draft):
+    assert draft_risks(draft) == ["draft_has_placeholder"]
+
+
+@pytest.mark.parametrize("secret", [
+    "a@example.com", "PIN 1234", "0700 000 123", "4111 1111 1111 1111", "QAB1CD2EF3",
+    "ID 12345678", "123456789012",
+])
+def test_every_mask_is_recognized_as_a_placeholder(secret):
+    assert "draft_has_placeholder" in draft_risks(redact(f"Hello, {secret}."))
+
+
+@pytest.mark.parametrize("draft", [
+    "We understand you wrote last week and are following up.",
+    "We are sorry you have not received your payment and are unable to sign in.",
+    "Tunaendelea kukusaidia. Aina ya simu yako (Android au iPhone) ni ipi?",
+])
+def test_similar_harmless_wording_is_not_flagged(draft):
+    assert draft_risks(draft) == []
+
+
 @pytest.mark.parametrize("policy", ["standard", "community"])
 def test_single_messages_are_masked_before_the_provider(client, fake_provider, model_output, policy):
     masked = "Niliitwa kwa [PHONE], bado sijapokea malipo"

@@ -154,7 +154,7 @@ these reasons, so a disputed payment still goes to the payments specialists:
 | `account_change_request` | The model signals a request to change account details |
 | `unclear_request` | The category is `unclear` |
 | `language_unknown` | The language is `unknown` |
-| `draft_claims_action`, `draft_requests_secret` | See [draft checks](#draft-checks) |
+| `draft_claims_action`, `draft_requests_secret`, `draft_has_placeholder` | See [draft checks](#draft-checks) |
 
 `review_required: false` does not permit sending a draft automatically. Every
 draft is for staff, who decide eligibility, payments and account changes.
@@ -283,6 +283,7 @@ Kiswahili:
 | --- | --- |
 | `draft_claims_action` | Say or promise that something was done, is being checked, or will be followed up |
 | `draft_requests_secret` | Ask for a PIN, password, code, card or ID number |
+| `draft_has_placeholder` | Contain a mask such as `[PHONE]`, or a blank such as `[Name]` |
 
 On stored tickets, a flagged draft is withheld: the response has `"draft_reply": null`
 and `"draft_withheld": true`. Staff can read it with `GET /tickets/{id}`. On
@@ -301,8 +302,8 @@ TEST_DATABASE_URL=postgresql://triage:triage-local-only@127.0.0.1:5433/triage \
   python -m pytest
 ```
 
-Verification on **2026-12-31**: **419 tests passed** with PostgreSQL 16; without
-a database, 347 passed and 72 were skipped. The conversation steps of the live demo
+Verification on **2026-12-31**: **439 tests passed** with PostgreSQL 16; without
+a database, 366 passed and 73 were skipped. The conversation steps of the live demo
 matched every expected queue on `gemini-3.5-flash-lite`. That is a smoke check, **not an
 accuracy measurement**. In one live try of the injection message, Gemini did
 not confirm the payment, but its draft promised a follow-up nobody had arranged. The
