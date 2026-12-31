@@ -5,6 +5,7 @@ flag a harmless one, so every draft still needs a person to read it.
 """
 
 import re
+from typing import Literal
 
 from support_triage.schemas import ReviewReason
 
@@ -103,6 +104,30 @@ _CONTEXT = re.compile(
 # A mask from redaction.py, such as [PHONE], or a blank such as [Name]. The customer would
 # see it as written.
 _PLACEHOLDER = re.compile(r"\[[a-z][^\]\n]{0,60}\]", re.IGNORECASE)
+
+# Common words that belong to one language only. "Ni-" verbs are "I ...", as in "nimepata".
+_ENGLISH = re.compile(
+    r"\b(?:the|is|are|was|i|my|you|your|it|this|that|and|or|of|for|not|have|has|do|does|can"
+    r"|how|what|when|if|with|from|should)\b", re.IGNORECASE)
+_KISWAHILI = re.compile(
+    r"\b(?:na|ya|wa|za|kwa|kwenye|ni|je|yangu|yako|yenu|wangu|wako|wenu|zangu|zako|langu|lako"
+    r"|hii|hiyo|bado|lakini|sasa|ili|ikiwa|kama|baada|kabla|(?<!-)pesa|simu|malipo|unapaswa"
+    r"|ni(?:na|li|me|ta|ki)\w{2,})\b", re.IGNORECASE)
+
+
+def message_language(message: str) -> Literal["en", "sw"] | None:
+    """Return None for a message with common words from both languages, or from neither."""
+    english, kiswahili = bool(_ENGLISH.search(message)), bool(_KISWAHILI.search(message))
+    if english == kiswahili:
+        return None
+    return "en" if english else "sw"
+
+
+def wrong_language(message: str, draft: str) -> bool:
+    """True when an English message has a Kiswahili draft, or the reverse."""
+    language = message_language(message)
+    english, kiswahili = len(_ENGLISH.findall(draft)), len(_KISWAHILI.findall(draft))
+    return (language == "en" and kiswahili > english) or (language == "sw" and english > kiswahili)
 
 
 def draft_risks(draft: str) -> list[ReviewReason]:

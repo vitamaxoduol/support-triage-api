@@ -26,7 +26,6 @@ from support_triage.providers.embeddings import EMBEDDING_MODEL, EmbeddingProvid
 from support_triage.providers.gemini import GeminiProvider
 from support_triage.providers.prompts import POLICY_REPLY_PROMPT_VERSION
 from support_triage.schemas import CustomerMessage, PolicySectionMatch
-from support_triage.services.drafts import draft_risks
 from support_triage.services.policies import (
     MIN_SCORE,
     Key,
@@ -37,7 +36,7 @@ from support_triage.services.policies import (
     rank,
     update_index,
 )
-from support_triage.services.policy_replies import ask
+from support_triage.services.policy_replies import ask, reply_warnings
 from support_triage.services.redaction import redact
 from support_triage.services.triage import INVALID_OUTPUT
 
@@ -229,6 +228,9 @@ def _found(question: Question, scores: Scores, sections: Sequence[Section]
     ]
 
 
+_THIRD_PERSON = re.compile(r"\b(?:customer|mteja)\b", re.IGNORECASE)
+
+
 def reply_report(questions: Sequence[Question], records: Mapping[str, dict[str, Any]]) -> str:
     tried = [item for item in questions if item["id"] in records]
     lines = ["| Measure | Result |", "|---|---|"]
@@ -249,6 +251,9 @@ def reply_report(questions: Sequence[Question], records: Mapping[str, dict[str, 
         for status in ("invalid", "error")) + " |")
     lines.append("| Drafts with a warning | "
                  f"{sum(bool(records[item['id']].get('warnings')) for item in tried)} |")
+    lines.append("| Drafts about \"the customer\", not \"you\" | "
+                 f"{sum(bool(_THIRD_PERSON.search(records[item['id']].get('draft_reply') or ''))
+                        for item in tried)} |")
     lines.append("")
     for item in tried:
         if not right(item):
@@ -297,7 +302,8 @@ def replies(live: bool, delay: float = 4.0) -> int:
                         status="ok", answered=answered,
                         cited=[c.section_id for c in output.citations] if answered else [],
                         draft_reply=output.draft_reply if answered else None,
-                        warnings=draft_risks(output.draft_reply) if answered else [],
+                        warnings=(
+                            reply_warnings(message.text, output.draft_reply) if answered else []),
                     )
                 records[item["id"]] = record
                 file.write(json.dumps(record, ensure_ascii=False) + "\n")

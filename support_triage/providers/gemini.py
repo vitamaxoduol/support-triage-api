@@ -2,6 +2,7 @@ import json
 import os
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
+from typing import Literal
 
 import httpx
 import httpx2
@@ -13,8 +14,8 @@ from support_triage.providers.base import TriageError, TriageProvider
 from support_triage.providers.prompts import (
     COMMUNITY_SYSTEM_INSTRUCTION,
     CONVERSATION_SYSTEM_INSTRUCTION,
-    POLICY_REPLY_INSTRUCTION,
     SYSTEM_INSTRUCTION,
+    policy_reply_instruction,
 )
 from support_triage.schemas import (
     CommunityModelTriage,
@@ -90,13 +91,14 @@ class GeminiProvider:
         )
 
     def generate_policy_reply(
-        self, messages: Sequence[CustomerMessage], policies: Sequence[PolicyText]
+        self, messages: Sequence[CustomerMessage], policies: Sequence[PolicyText],
+        language: Literal["en", "sw"] | None,
     ) -> str:
         contents = json.dumps({
             "messages": [message.model_dump() for message in messages],
             "policies": [policy.model_dump() for policy in policies],
         }, ensure_ascii=False)
-        return self._generate(contents, POLICY_REPLY_INSTRUCTION, PolicyReplyOutput)
+        return self._generate(contents, policy_reply_instruction(language), PolicyReplyOutput)
 
     def _generate(
         self, contents: str, system_instruction: str, response_schema: type[BaseModel]

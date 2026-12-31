@@ -320,6 +320,8 @@ This example is illustrative, and leaves out some fields.
 A suggestion is not stored or sent, and it never changes the queue. The draft is always
 shown to staff, with any [draft check](#draft-checks) result in `draft_warnings`. A correct
 statement of policy, such as "payments are sent by the 5th", can also cause a warning.
+`draft_wrong_language` means that an English message got a Kiswahili draft, or the reverse.
+It counts common words, so it says nothing about messages that mix the two languages.
 
 Create the table and fill the search index before the first use, and update the index after
 editing a policy:

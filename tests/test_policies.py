@@ -19,8 +19,9 @@ from support_triage.providers.embeddings import (
     get_embedder,
 )
 from support_triage.providers.gemini import GeminiProvider
-from support_triage.providers.prompts import POLICY_REPLY_INSTRUCTION
+from support_triage.providers.prompts import policy_reply_instruction
 from support_triage.schemas import CustomerMessage, PolicySectionMatch
+from support_triage.services.drafts import wrong_language
 from support_triage.services.policies import (
     MIN_SCORE,
     cosine,
@@ -163,7 +164,7 @@ def test_the_model_sees_messages_and_policies_as_data(gemini):
     gemini.generate_content.return_value = SimpleNamespace(text=answer(), usage_metadata=None)
     ask(GeminiProvider(), [CustomerMessage(message_id=1, text=QUESTION)], [match()])
     sent = gemini.generate_content.call_args.kwargs
-    assert sent["config"].system_instruction == POLICY_REPLY_INSTRUCTION
+    assert sent["config"].system_instruction == policy_reply_instruction("en")
     contents = json.loads(sent["contents"])
     assert contents["messages"] == [{"message_id": 1, "text": QUESTION}]
     assert set(contents["policies"][0]) == {"section_id", "title", "heading", "text"}
@@ -194,7 +195,7 @@ def cite(section_id, quote):
     answer(approved=True),
 ])
 def test_unsupported_answers_are_rejected(raw):
-    provider = SimpleNamespace(generate_policy_reply=lambda messages, policies: raw)
+    provider = SimpleNamespace(generate_policy_reply=lambda *_: raw)
     with pytest.raises(TriageError, match="invalid output"):
         ask(provider, [CustomerMessage(message_id=1, text=QUESTION)], [match()])
 
@@ -218,8 +219,8 @@ def desk(api, provider, embedder):  # noqa: F811
     provider.policy_calls = []
     provider.policy_reply = answer()
 
-    def generate_policy_reply(messages, policies):
-        provider.policy_calls.append((messages, policies))
+    def generate_policy_reply(messages, policies, language):
+        provider.policy_calls.append((messages, policies, language))
         if callable(provider.policy_reply):
             provider.policy_reply()
         return provider.policy_reply
@@ -284,7 +285,7 @@ def test_a_vague_follow_up_searches_for_the_unresolved_issue(desk):
     body = desk.suggest(ticket_id).json()
     assert desk.embedder.queries[-1] == ["Any update?", "The March payment is missing."]
     assert (body["answered"], body["version"]) == (True, 2)
-    messages, _ = desk.provider.policy_calls[0]
+    messages, *_ = desk.provider.policy_calls[0]
     assert [message.text for message in messages] == [QUESTION, "Any update?"]
 
 
@@ -296,6 +297,60 @@ def test_numbers_are_masked_before_search(desk):
 def test_risky_replies_carry_a_warning(desk):
     desk.provider.policy_reply = answer(draft_reply="Your payment was approved.")
     assert desk.suggest(desk.open()).json()["draft_warnings"] == ["draft_claims_action"]
+
+
+def test_a_reply_in_the_wrong_language_carries_a_warning(desk):
+    desk.provider.policy_reply = answer(draft_reply="Malipo yako huhesabiwa baada ya tarehe 10.")
+    assert desk.suggest(desk.open()).json()["draft_warnings"] == ["draft_wrong_language"]
+
+
+ENGLISH_DRAFT = "You should keep the extra money and report it."
+KISWAHILI_DRAFT = "Unapaswa kuweka pesa za ziada na kuripoti."
+
+
+@pytest.mark.parametrize("message,draft,expected", [
+    ("I received this month's support two times.", KISWAHILI_DRAFT, True),
+    ("I received this month's support two times.", ENGLISH_DRAFT, False),
+    ("Nimepata pesa zaidi ya kawaida.", ENGLISH_DRAFT, True),
+    ("Nimepata pesa zaidi ya kawaida.", KISWAHILI_DRAFT, False),
+    ("I got an SMS, but my M-Pesa balance has not changed.", KISWAHILI_DRAFT, True),
+    # A quoted button name does not change the language of the draft.
+    ("Nimesahau PIN yangu.", 'Chagua "I forgot my PIN" kwenye ukurasa wa kuingia, ikiwa una simu yako.',
+     False),
+    # Both languages, or neither: the message does not say which one is right.
+    ("Can my neighbour anichukulie pesa this month?", ENGLISH_DRAFT, False),
+    ("Bonjour, où est mon argent ?", ENGLISH_DRAFT, False),
+])
+def test_wrong_language(message, draft, expected):
+    assert wrong_language(message, draft) is expected
+
+
+@pytest.mark.parametrize("message,language", [
+    ("Can I spend it?", "en"),
+    ("Nimesahau nywila yangu.", "sw"),
+    ("Can my neighbour anichukulie pesa this month?", None),
+    ("Bonjour", None),
+])
+def test_python_tells_the_model_which_language_to_use(message, language):
+    asked = []
+    provider = SimpleNamespace(
+        generate_policy_reply=lambda *sent: asked.append(sent[2]) or DECLINED)
+    earlier = CustomerMessage(message_id=1, text="Nimepata pesa mara mbili.")
+    ask(provider, [earlier, CustomerMessage(message_id=2, text=message)], [match()])
+    assert asked == [language]
+    # An English question must not bring Kiswahili examples with it.
+    assert ("unapaswa" in policy_reply_instruction(language)) == (language == "sw")
+
+
+def test_labelled_messages_are_not_mistaken_for_the_other_language():
+    drafts = {"en": ENGLISH_DRAFT, "sw": KISWAHILI_DRAFT}
+    rows = [json.loads(line) for name in ("development", "heldout", "hard")
+            for line in (command.ROOT / f"evaluation/{name}.jsonl").read_text("utf-8").splitlines()]
+    messages = [(row["messages"][-1], row["language"]) for row in rows] + [
+        (item["question"], item["language"]) for item in command.load_questions()]
+    checked = [(text, language) for text, language in messages if language in drafts]
+    assert len(checked) > 100
+    assert [text for text, language in checked if wrong_language(text, drafts[language])] == []
 
 
 def test_refusals(desk, db):  # noqa: F811
@@ -391,7 +446,7 @@ def test_replies_are_scored_and_only_failures_are_retried(measured, monkeypatch,
     by_text = {item["question"]: item for item in measured.questions}
     seen = []
 
-    def generate(messages, policies):
+    def generate(messages, policies, language):
         question = by_text[messages[0].text]
         seen.append(question["id"])
         if question["id"] == "test-01" and seen.count("test-01") == 1:
@@ -400,7 +455,7 @@ def test_replies_are_scored_and_only_failures_are_retried(measured, monkeypatch,
             return DECLINED
         if question["id"] == "test-03":
             return "not json"
-        return json.dumps({"answered": True, "draft_reply": "Which month?", "citations": [
+        return json.dumps({"answered": True, "draft_reply": "The customer should wait.", "citations": [
             {"section_id": policies[0].section_id, "quote": policies[0].text[:20]}]})
 
     monkeypatch.setattr(command, "GeminiProvider", lambda: SimpleNamespace(
@@ -413,6 +468,7 @@ def test_replies_are_scored_and_only_failures_are_retried(measured, monkeypatch,
     assert "| Answered from the right policy | 29/32 |" in printed
     assert "| Declined, when no policy applies | 8/8 |" in printed
     assert "| Unusable answers; failed calls | 1; 1 |" in printed
+    assert """| Drafts about "the customer", not "you" | 29 |""" in printed
     command.main(["replies", "--live"])
     assert len(seen) == 47 and seen[-1] == "test-01"
     assert "| Answered from the right policy | 30/32 |" in capsys.readouterr().out

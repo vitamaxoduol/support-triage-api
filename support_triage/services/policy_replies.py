@@ -15,10 +15,11 @@ from support_triage.schemas import (
     CustomerMessage,
     PolicyReply,
     PolicyReplyOutput,
+    PolicyReplyWarning,
     PolicySectionMatch,
     PolicyText,
 )
-from support_triage.services.drafts import draft_risks
+from support_triage.services.drafts import draft_risks, message_language, wrong_language
 from support_triage.services.policies import MIN_SCORE, Sessions, cosine, rank, read_index
 from support_triage.services.tickets import TicketNotFound
 from support_triage.services.triage import validate_output
@@ -39,11 +40,19 @@ def ask(
     texts = {item.section_id: item.text for item in sections}
     policies = [PolicyText(**item.model_dump(exclude={"score"})) for item in sections]
     return validate_output(
-        provider.generate_policy_reply(messages, policies),
+        provider.generate_policy_reply(
+            messages, policies, message_language(messages[-1].text)),
         PolicyReplyOutput,
         lambda reply: all(
             item.quote in texts.get(item.section_id, "") for item in reply.citations),
     )
+
+
+def reply_warnings(message: str, draft: str) -> list[PolicyReplyWarning]:
+    warnings: list[PolicyReplyWarning] = [*draft_risks(draft)]
+    if wrong_language(message, draft):
+        warnings.append("draft_wrong_language")
+    return warnings
 
 
 def suggest_reply(
@@ -95,5 +104,5 @@ def suggest_reply(
         draft_reply=output.draft_reply if answered else None,
         citations=output.citations if answered else [],
         sections=sections,
-        draft_warnings=draft_risks(output.draft_reply) if answered else [],
+        draft_warnings=reply_warnings(messages[-1].text, output.draft_reply) if answered else [],
     )
