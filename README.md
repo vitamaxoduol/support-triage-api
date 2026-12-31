@@ -256,7 +256,7 @@ These tokens are for a local prototype. They do not expire, and there are no rol
 
 ## Customer data
 
-Before a message is stored or sent to Gemini, `redaction.py` masks phone numbers,
+Before a message is stored or sent to Gemini, `services/redaction.py` masks phone numbers,
 national IDs, payment references, card numbers, emails, and PINs, codes or passwords
 that follow a label: `Call 0712 345 678` becomes `Call [PHONE]`. This also applies to
 `/tickets/triage`, to earlier messages in a conversation, and to review reasons.
@@ -385,7 +385,7 @@ python -m support_triage.benchmark --split development --report            # com
 `--provider claude` runs the same test on Claude Haiku 5.5 through your own signed-in
 Claude Code plan. This option is for the benchmark only; the API always uses Gemini.
 
-The dataset, scoring rules, limits and results are in [EVALUATION.md](EVALUATION.md).
+The dataset, scoring rules, limits and results are in [docs/evaluation.md](docs/evaluation.md).
 On the 84 held-out messages with the current prompt, Gemini 3.5
 Flash-Lite routed 80 correctly, with one left unanswered because the service was busy.
 Claude Haiku 5.5 routed all 84, and 75 with a simple prompt. Neither missed a required
@@ -396,19 +396,14 @@ wording and other languages. Gemini routed 51 of these correctly and Claude all 
 
 ## Code map
 
-- `support_triage/main.py`: endpoint and HTTP error handling.
-- `support_triage/schemas.py`: request/output schemas and fixed queue mappings.
-- `support_triage/provider.py`: lazy Gemini calls, prompts, timeout, safe errors.
-- `support_triage/triage.py`: shared output validation, queue assignment, review rules.
-- `support_triage/ticket_routes.py`: stored-ticket endpoints and staff tokens.
-- `support_triage/tickets.py`: conversation workflow, retries, stale results and reviews.
-- `support_triage/redaction.py`: masking of personal data.
-- `support_triage/drafts.py`: wording checks on drafts.
-- `support_triage/database.py`, `migrations/`: tables and Alembic migration.
-- `support_triage/demo.py`: conversation demo.
-- `support_triage/evaluate.py`: evaluation of the example tickets.
-- `support_triage/benchmark.py`, `support_triage/claude_code.py`, `evaluation/`: benchmark command, Claude option, dataset and saved results.
-- `tests/`: offline endpoint, community policy, SDK adapter and evaluation tests, plus PostgreSQL conversation tests.
+- `support_triage/api/`: routes, staff tokens and shared dependencies.
+- `support_triage/services/`: routing rules, stored tickets, masking and draft checks.
+- `support_triage/providers/`: Gemini, the Claude benchmark option, and the prompts.
+- `support_triage/schemas/`, `support_triage/models/`: validated shapes and database tables.
+- `evaluation/`, `examples/`, `migrations/`, `tests/`: data, migrations and tests.
+
+[docs/architecture.md](docs/architecture.md) describes each file and how a message moves
+through them.
 
 Dependencies are pinned in `requirements.txt`. GitHub Actions runs the full suite
 on Python 3.12 with PostgreSQL 16. There is no frontend, login system,

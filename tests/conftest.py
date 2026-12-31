@@ -13,7 +13,7 @@ from psycopg import sql
 from sqlalchemy import make_url
 
 from support_triage.main import app
-from support_triage.provider import get_provider
+from support_triage.providers.gemini import get_provider
 
 
 @pytest.fixture(autouse=True)

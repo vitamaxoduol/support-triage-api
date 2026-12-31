@@ -1,20 +1,18 @@
 import logging
-from typing import Annotated
 
-from fastapi import Depends, FastAPI, Request
+from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
 
-from support_triage.provider import TriageError, TriageProvider, get_provider
-from support_triage.schemas import CommunityTriageResponse, TicketRequest, TriageResponse
-from support_triage.ticket_routes import router as ticket_router
-from support_triage.tickets import AnalysisFailed
-from support_triage.triage import triage_ticket
+from support_triage.api import tickets, triage
+from support_triage.providers.base import TriageError
+from support_triage.services.tickets import AnalysisFailed
 
 logger = logging.getLogger(__name__)
 
 app = FastAPI(title="support-triage-api", version="1.2.0")
-app.include_router(ticket_router)
+app.include_router(tickets.router)
+app.include_router(triage.router)
 
 
 @app.exception_handler(TriageError)
@@ -41,11 +39,3 @@ async def storage_error_handler(request: Request, exc: SQLAlchemyError) -> JSONR
     # Driver messages can contain customer text, so log only the error type.
     logger.error("Ticket storage failed: %s", type(exc).__name__)
     return JSONResponse(status_code=503, content={"detail": "Ticket storage is unavailable."})
-
-
-@app.post("/tickets/triage", response_model=TriageResponse | CommunityTriageResponse)
-def triage(
-    ticket: TicketRequest,
-    provider: Annotated[TriageProvider, Depends(get_provider)],
-) -> TriageResponse | CommunityTriageResponse:
-    return triage_ticket(ticket, provider)

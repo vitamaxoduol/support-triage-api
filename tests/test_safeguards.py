@@ -4,9 +4,9 @@ import json
 
 import pytest
 
-from support_triage.drafts import draft_risks
 from support_triage.evaluate import ROOT, evaluate_community
-from support_triage.redaction import redact
+from support_triage.services.drafts import draft_risks
+from support_triage.services.redaction import redact
 
 EXAMPLES = [
     text

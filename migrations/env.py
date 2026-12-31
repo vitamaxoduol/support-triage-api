@@ -4,7 +4,8 @@ from alembic import context
 from dotenv import load_dotenv
 from sqlalchemy import create_engine
 
-from support_triage.database import Base, database_url
+from support_triage.database import database_url
+from support_triage.models import Base
 
 load_dotenv(Path(__file__).resolve().parents[1] / ".env", override=False)
 url = database_url()

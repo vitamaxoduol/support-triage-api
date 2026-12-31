@@ -17,7 +17,7 @@ from dotenv import load_dotenv
 from fastapi.testclient import TestClient
 
 from support_triage.main import app
-from support_triage.provider import get_provider
+from support_triage.providers.gemini import get_provider
 from support_triage.schemas import CustomerMessage
 
 ROOT = Path(__file__).resolve().parents[1]

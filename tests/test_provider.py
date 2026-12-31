@@ -7,14 +7,14 @@ import pytest
 from google import genai
 from google.genai import errors
 
-from support_triage.provider import DEFAULT_MODEL, GeminiProvider
+from support_triage.providers.gemini import DEFAULT_MODEL, GeminiProvider
 from support_triage.schemas import ModelTriage
 
 
 @pytest.fixture
 def sdk(monkeypatch):
     constructor = MagicMock()
-    monkeypatch.setattr("support_triage.provider.genai.Client", constructor)
+    monkeypatch.setattr("support_triage.providers.gemini.genai.Client", constructor)
     return constructor, constructor.return_value.__enter__.return_value
 
 
@@ -108,7 +108,7 @@ def test_real_sdk_serializes_schema_and_parses_response(client, monkeypatch, mod
             return real_client(**kwargs)
 
         monkeypatch.setenv("GEMINI_API_KEY", "fake-transport-key")
-        monkeypatch.setattr("support_triage.provider.genai.Client", make_client)
+        monkeypatch.setattr("support_triage.providers.gemini.genai.Client", make_client)
         response = client.post("/tickets/triage", json={"message": "I was charged twice"})
 
     assert response.status_code == 200

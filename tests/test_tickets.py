@@ -12,10 +12,11 @@ from alembic import command
 from sqlalchemy.orm import Session
 
 from support_triage import demo
-from support_triage.database import RoutingDecision
 from support_triage.demo import CONTROL, CONVERSATION, EXPECTED_QUEUES, SIMULATED_REPLIES
 from support_triage.main import app
-from support_triage.provider import TriageError, get_provider
+from support_triage.models import RoutingDecision
+from support_triage.providers.base import TriageError
+from support_triage.providers.gemini import get_provider
 
 WAIT = 10  # Upper bound for a synchronization event, never a fixed delay.
 

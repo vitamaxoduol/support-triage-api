@@ -2,7 +2,7 @@ import json
 from unittest.mock import Mock
 
 from support_triage.evaluate import ROOT, evaluate
-from support_triage.provider import TriageError
+from support_triage.providers.base import TriageError
 
 
 def test_evaluation_counts_mismatches_and_errors_without_leaking_labels(capsys):

@@ -5,10 +5,10 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from support_triage.provider import (
+from support_triage.providers.gemini import GeminiProvider
+from support_triage.providers.prompts import (
     COMMUNITY_SYSTEM_INSTRUCTION,
     CONVERSATION_SYSTEM_INSTRUCTION,
-    GeminiProvider,
 )
 from support_triage.schemas import ConversationModelTriage, CustomerMessage
 
@@ -47,7 +47,7 @@ def test_conversation_request_sends_ordered_messages_only(monkeypatch):
     constructor = MagicMock()
     generate = constructor.return_value.__enter__.return_value.models.generate_content
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
-    monkeypatch.setattr("support_triage.provider.genai.Client", constructor)
+    monkeypatch.setattr("support_triage.providers.gemini.genai.Client", constructor)
     messages = [CustomerMessage(message_id=1, text='Quote " and\nnewline'),
                 CustomerMessage(message_id=2, text="Siwezi kuingia")]
     GeminiProvider().generate_conversation(messages)

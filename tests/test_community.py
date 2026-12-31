@@ -9,13 +9,10 @@ import pytest
 from google import genai
 
 from support_triage.evaluate import ROOT, evaluate_community, main
-from support_triage.provider import (
-    COMMUNITY_SYSTEM_INSTRUCTION,
-    SYSTEM_INSTRUCTION,
-    TriageError,
-)
+from support_triage.providers.base import TriageError
+from support_triage.providers.prompts import COMMUNITY_SYSTEM_INSTRUCTION, SYSTEM_INSTRUCTION
 from support_triage.schemas import COMMUNITY_QUEUES, CommunityModelTriage, CustomerMessage
-from support_triage.triage import triage_community
+from support_triage.services.triage import triage_community
 
 MESSAGE = "Payment yangu bado haijaingia kwa M-Pesa."
 CASES = json.loads((ROOT / "examples" / "community_tickets.json").read_text(encoding="utf-8"))
@@ -216,7 +213,7 @@ def test_provider_errors_stay_safe(client, monkeypatch):
     constructor = MagicMock()
     sdk_client = constructor.return_value.__enter__.return_value
     sdk_client.models.generate_content.side_effect = RuntimeError(f"SECRET {MESSAGE}")
-    monkeypatch.setattr("support_triage.provider.genai.Client", constructor)
+    monkeypatch.setattr("support_triage.providers.gemini.genai.Client", constructor)
     response = post(client)
     assert response.status_code == 502
     assert response.json() == {"detail": "Gemini request failed."}
@@ -242,7 +239,7 @@ def test_real_sdk_request_per_policy(client, monkeypatch, output, model_output, 
             return real_client(**kwargs)
 
         monkeypatch.setenv("GEMINI_API_KEY", "fake-transport-key")
-        monkeypatch.setattr("support_triage.provider.genai.Client", make_client)
+        monkeypatch.setattr("support_triage.providers.gemini.genai.Client", make_client)
         response = client.post("/tickets/triage", json={"message": MESSAGE, "policy": policy})
 
     assert response.status_code == 200
