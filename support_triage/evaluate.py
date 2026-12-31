@@ -8,14 +8,11 @@ from typing import Any
 
 from dotenv import load_dotenv
 
-from support_triage.provider import (
-    COMMUNITY_PROMPT_VERSION,
-    GeminiProvider,
-    TriageError,
-    TriageProvider,
-)
+from support_triage.providers.base import TriageError, TriageProvider
+from support_triage.providers.gemini import GeminiProvider
+from support_triage.providers.prompts import COMMUNITY_PROMPT_VERSION
 from support_triage.schemas import DRAFT_RISKS, CustomerMessage, TicketRequest
-from support_triage.triage import triage_community, triage_ticket
+from support_triage.services.triage import triage_community, triage_ticket
 
 ROOT = Path(__file__).resolve().parents[1]
 

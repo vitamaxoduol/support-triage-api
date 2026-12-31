@@ -3,9 +3,7 @@ from typing import TypeVar
 
 from pydantic import BaseModel, ValidationError
 
-from support_triage.drafts import draft_risks
-from support_triage.provider import TriageError, TriageProvider
-from support_triage.redaction import redact
+from support_triage.providers.base import TriageError, TriageProvider
 from support_triage.schemas import (
     COMMUNITY_QUEUES,
     QUEUES,
@@ -19,6 +17,8 @@ from support_triage.schemas import (
     TicketRequest,
     TriageResponse,
 )
+from support_triage.services.drafts import draft_risks
+from support_triage.services.redaction import redact
 
 INVALID_OUTPUT = "Gemini returned invalid output."
 

@@ -14,15 +14,9 @@ from sqlalchemy import func, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, sessionmaker
 
-from support_triage.database import Message, RoutingDecision, Ticket
-from support_triage.drafts import draft_risks
-from support_triage.provider import (
-    COMMUNITY_PROMPT_VERSION,
-    CONVERSATION_PROMPT_VERSION,
-    TriageError,
-    TriageProvider,
-)
-from support_triage.redaction import redact
+from support_triage.models import Message, RoutingDecision, Ticket
+from support_triage.providers.base import TriageError, TriageProvider
+from support_triage.providers.prompts import COMMUNITY_PROMPT_VERSION, CONVERSATION_PROMPT_VERSION
 from support_triage.schemas import (
     COMMUNITY_QUEUES,
     DRAFT_RISKS,
@@ -33,7 +27,9 @@ from support_triage.schemas import (
     TicketDetail,
     TicketResult,
 )
-from support_triage.triage import triage_community, triage_conversation
+from support_triage.services.drafts import draft_risks
+from support_triage.services.redaction import redact
+from support_triage.services.triage import triage_community, triage_conversation
 
 # Longer than the provider timeout. After this, a retry may take over an attempt
 # that never finished, for example because the server stopped.

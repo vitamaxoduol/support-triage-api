@@ -12,7 +12,8 @@ from types import SimpleNamespace
 
 from pydantic import BaseModel
 
-from support_triage.provider import GeminiProvider, TriageError
+from support_triage.providers.base import TriageError
+from support_triage.providers.gemini import GeminiProvider
 
 CLAUDE_MODEL = "claude-haiku-5-5"
 EFFORT = "medium"

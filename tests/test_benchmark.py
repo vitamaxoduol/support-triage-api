@@ -22,10 +22,11 @@ from support_triage.benchmark import (
     results_path,
     summarize,
 )
-from support_triage.claude_code import PLAN_LIMIT, ClaudeCodeProvider
-from support_triage.provider import CONVERSATION_SYSTEM_INSTRUCTION, TriageError
-from support_triage.redaction import redact
+from support_triage.providers.base import TriageError
+from support_triage.providers.claude_code import PLAN_LIMIT, ClaudeCodeProvider
+from support_triage.providers.prompts import CONVERSATION_SYSTEM_INSTRUCTION
 from support_triage.schemas import COMMUNITY_QUEUES, QUEUES
+from support_triage.services.redaction import redact
 
 HELDOUT_SHA256 = "423522f85ea27705e0c6efb6054f9574ad259d2c1338e52aacdface044e7031e"
 HARD_SHA256 = "79ac17a5223824788a239c430ab931ceafabe35a347dd469a2b46083e2cbc1f7"
@@ -146,7 +147,7 @@ def test_messages_are_new_and_absent_from_the_prompts():
     ("heldout", HELDOUT_SHA256), ("hard", HARD_SHA256),
 ])
 def test_final_splits_are_frozen(split, expected):
-    """If this fails, final cases or labels changed. Explain why in EVALUATION.md."""
+    """If this fails, final cases or labels changed. Explain why in docs/evaluation.md."""
     content = (benchmark.ROOT / "evaluation" / f"{split}.jsonl").read_bytes()
     assert hashlib.sha256(content).hexdigest() == expected
 
@@ -254,7 +255,7 @@ def test_the_chosen_prompt_reaches_gemini(monkeypatch, prompt):
     constructor = MagicMock()
     generate = constructor.return_value.__enter__.return_value.models.generate_content
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
-    monkeypatch.setattr("support_triage.provider.genai.Client", constructor)
+    monkeypatch.setattr("support_triage.providers.gemini.genai.Client", constructor)
     provider = benchmark.PromptProvider(prompt)
     community = load_cases("development")[0]
     standard = load_cases("conversations")[0]
@@ -286,7 +287,7 @@ def claude_reply(case, **change):
 @pytest.fixture
 def claude(monkeypatch):
     run = MagicMock()
-    monkeypatch.setattr("support_triage.claude_code.subprocess.run", run)
+    monkeypatch.setattr("support_triage.providers.claude_code.subprocess.run", run)
     return run
 
 

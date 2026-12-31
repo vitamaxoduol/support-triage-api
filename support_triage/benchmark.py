@@ -19,17 +19,14 @@ from typing import Any
 
 from dotenv import load_dotenv
 
-from support_triage.claude_code import PLAN_LIMIT, ClaudeCodeProvider
-from support_triage.provider import (
+from support_triage.providers.base import TriageError, TriageProvider
+from support_triage.providers.claude_code import PLAN_LIMIT, ClaudeCodeProvider
+from support_triage.providers.gemini import MISSING_CREDENTIALS, QUOTA_EXHAUSTED, GeminiProvider
+from support_triage.providers.prompts import (
     COMMUNITY_PROMPT_VERSION,
     COMMUNITY_SYSTEM_INSTRUCTION,
     CONVERSATION_PROMPT_VERSION,
     CONVERSATION_SYSTEM_INSTRUCTION,
-    MISSING_CREDENTIALS,
-    QUOTA_EXHAUSTED,
-    GeminiProvider,
-    TriageError,
-    TriageProvider,
 )
 from support_triage.schemas import (
     DRAFT_RISKS,
@@ -38,7 +35,7 @@ from support_triage.schemas import (
     ConversationModelTriage,
     CustomerMessage,
 )
-from support_triage.triage import INVALID_OUTPUT, triage_community, triage_conversation
+from support_triage.services.triage import INVALID_OUTPUT, triage_community, triage_conversation
 
 ROOT = Path(__file__).resolve().parents[1]
 SPLITS = ("development", "heldout", "hard", "conversations")
