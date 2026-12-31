@@ -150,6 +150,12 @@ promises, both from Gemini: "we have received your report … and are looking in
 "subiri huku tukitafiti suala hili" ("wait while we look into this"). Claude's drafts
 promise follow-up far more often than Gemini's.
 
+**Fixed afterwards.** Placeholders are now flagged as `draft_has_placeholder`, and both
+missed promises are caught. On all 450 different saved drafts, flagged drafts rose from 127
+to 131. Claude read the five drafts whose flags changed, and all five were real problems.
+The table above keeps the flags recorded during the run. These drafts have now been used to
+tune the check, so they cannot measure it again.
+
 **What this does not show.** Both models still score almost perfectly, so this set does not
 separate them or show where the prompt fails. The messages, labels and prompt share an
 author. More invented messages are unlikely to help. The next useful test is real wording,

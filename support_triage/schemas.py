@@ -33,9 +33,12 @@ ReviewReason = Literal[
     "differs_from_staff_review",
     "draft_claims_action",
     "draft_requests_secret",
+    "draft_has_placeholder",
 ]
 # A draft with one of these is withheld from the response to a write.
-DRAFT_RISKS: frozenset[ReviewReason] = frozenset({"draft_claims_action", "draft_requests_secret"})
+DRAFT_RISKS: frozenset[ReviewReason] = frozenset(
+    {"draft_claims_action", "draft_requests_secret", "draft_has_placeholder"}
+)
 
 COMMUNITY_QUEUES: dict[CommunityCategory, CommunityQueue] = {
     "payment_issue": "payments-support",

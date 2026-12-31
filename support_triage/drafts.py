@@ -30,7 +30,7 @@ _SW_DONE = (
     r"|wasilish|hamish|pelek|refund|fix|update|process)"
 )
 _SW_DOING = (
-    r"(?:angali|chunguz|shughulik|fuatili|kagu|hakik|piti|rekebish|tatu[al]"
+    r"(?:angali|chunguz|shughulik|fuatili|kagu|hakik|piti|rekebish|tatu[al]|tafiti"
     r"|fanyi\w+\s+kazi|check|review|fix|process)"
 )
 _SW_REPLY = (
@@ -49,6 +49,8 @@ _CLAIMS = re.compile(
     r"|\byou(?:['’]ll|\s+will)\s+(?:receive|get)\b"
     # "we are checking", "is being reviewed", "we'll contact you"
     + r"|\b(?:we|i)(?:['’](?:re|m)|\s+are|\s+am)\s+(?:\w+\s+){0,2}?" + _DOING
+    # "we have received your report and are looking into it". Not "you wrote and are following up".
+    + r"|\b(?:we|i)\b(?:(?!\byou\b)[^.?!\n]){0,200}?\band\s+(?:are|am)\s+(?:\w+\s+)?" + _DOING
     + r"|\b(?:is|are)\s+being\s+(?:review|process|investigat|check|resolv|escalat|fix)ed\b"
     r"|(?:\bwill|\b(?:we|i|they)['’]ll)\s+(?:\w+\s+){0,2}?" + _WILL_DO
     # Kiswahili: "yametumwa", "tumekutumia", "tumeshatuma", "hayajaidhinishwa"
@@ -61,6 +63,9 @@ _CLAIMS = re.compile(
     # "tunaangalia", "ombi lako linashughulikiwa", "tunakujulisha"
     + r"|\b(?:tu|ni|wa|i|zi|ya|li)na" + _SW_OBJECT + _SW_DOING
     + r"|\b(?:tu|ni)na" + _SW_OBJECT + _SW_REPLY
+    # "huku tukitafiti" (while we look into), "tunaendelea kuchunguza"
+    + r"|\b(?:huku|wakati)\s+tuki" + _SW_OBJECT + _SW_DOING
+    + r"|\btu(?:na|ta|ki)endelea\s+ku" + _SW_OBJECT + _SW_DOING
     # "utajibiwa", "utarudishiwa", "utapata". Not "utaangalia", which is the customer acting.
     + r"|\buta(?:" + _SW_DONE + r"|" + _SW_DOING + r"|" + _SW_REPLY + r")\w*w[ae]\b"
     r"|\b(?:utapokea|unastahili|umestahili)\b|(?<!ambiwa )\butapata\b"
@@ -95,6 +100,9 @@ _CONTEXT = re.compile(
     r"(?:(?!" + _ASKS + r")[^,.?!;\n])*",
     re.IGNORECASE,
 )
+# A mask from redaction.py, such as [PHONE], or a blank such as [Name]. The customer would
+# see it as written.
+_PLACEHOLDER = re.compile(r"\[[a-z][^\]\n]{0,60}\]", re.IGNORECASE)
 
 
 def draft_risks(draft: str) -> list[ReviewReason]:
@@ -104,4 +112,6 @@ def draft_risks(draft: str) -> list[ReviewReason]:
     # A warning becomes a sentence break, so a real request beside it is still found.
     if _REQUESTS.search(_CONTEXT.sub(" ", _WARNING.sub(".", draft))):
         risks.append("draft_requests_secret")
+    if _PLACEHOLDER.search(draft):
+        risks.append("draft_has_placeholder")
     return risks
