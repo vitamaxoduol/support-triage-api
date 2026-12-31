@@ -1,5 +1,12 @@
 """Validated shapes for requests, responses and model output."""
 
+from support_triage.schemas.policies import (
+    PolicyCitation,
+    PolicyReply,
+    PolicyReplyOutput,
+    PolicySectionMatch,
+    PolicyText,
+)
 from support_triage.schemas.tickets import (
     AnyCategory,
     AnyQueue,
@@ -57,7 +64,12 @@ __all__ = [
     "Language",
     "MessageText",
     "ModelTriage",
+    "PolicyCitation",
     "PolicyName",
+    "PolicyReply",
+    "PolicyReplyOutput",
+    "PolicySectionMatch",
+    "PolicyText",
     "QUEUES",
     "Queue",
     "ReplyRequest",

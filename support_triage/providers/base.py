@@ -3,7 +3,7 @@
 from collections.abc import Sequence
 from typing import Protocol
 
-from support_triage.schemas import CustomerMessage
+from support_triage.schemas import CustomerMessage, PolicyText
 
 
 class TriageError(Exception):
@@ -23,3 +23,7 @@ class TriageProvider(Protocol):
     def generate_community(self, messages: Sequence[CustomerMessage]) -> str: ...
 
     def generate_conversation(self, messages: Sequence[CustomerMessage]) -> str: ...
+
+    def generate_policy_reply(
+        self, messages: Sequence[CustomerMessage], policies: Sequence[PolicyText]
+    ) -> str: ...

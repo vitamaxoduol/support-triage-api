@@ -198,6 +198,42 @@ answered.
   messages, labels and prompt, which may favour it. The times are not a fair race, because
   Claude ran through Claude Code.
 
+## Policy search, 2026-12-31
+
+Can staff questions find the right policy? The 16 fictional sections in `knowledge/` exist
+in English and Kiswahili. `evaluation/policy_questions.jsonl` has 60 questions: 20 for
+development and 40 for the test. Of the test questions, 32 have an answer in the policies
+and 8 do not. Model: `gemini-embedding-2`, 768 dimensions.
+
+| Test questions | Search by meaning, as in the application | Shared words |
+|---|---|---|
+| Right section in the top 3 | **31/32** | 22/32 |
+| English; Kiswahili; mixed | 8/8; 16/16; 7/8 | 4/8; 12/16; 6/8 |
+| Right section ranked first, whatever its score | 30/32 | 18/32 |
+| Nothing found, when no policy applies | 6/8 | 4/8 |
+
+- **Kiswahili questions find English policies.** With only the English sections, the right
+  one still ranked first for 30 of 32.
+- **The cut-off was changed after seeing the test results.** The first rule chose the score
+  that got most development questions right, 0.713. On the test it rejected unrelated
+  questions well (7/8) but lost six answerable ones (26/32). The application now uses 0.66,
+  just low enough to keep every answerable development question. So 31/32 is not a clean
+  held-out result; 26/32 is.
+- **The scores alone cannot tell when to decline.** Related and unrelated questions overlap,
+  so two unrelated test questions still find a policy. The model must then decline.
+- **The miss:** "Can my neighbour anichukulie pesa this month?" found the payment dates, not
+  the rule about someone else collecting.
+
+**Not measured yet:** whether the replies use the policy correctly, and whether the model
+declines when it should. Run `python -m support_triage.policies replies --live` for that.
+
+**Limits:** Claude wrote the policies, questions and labels. Sixteen sections are far fewer
+than a real programme has, which makes the search easier. No fluent speaker has reviewed
+the Kiswahili policies. The ticket endpoint also searches for the model's summary of the
+issue, which this test does not cover.
+
+To rebuild the tables without calls: `python -m support_triage.policies evaluate`.
+
 ## Results on Claude Haiku 5.5, 2026-12-30
 
 Saved answers are in `evaluation/results/`. To rebuild these tables, run the benchmark

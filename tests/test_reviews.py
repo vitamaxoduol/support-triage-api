@@ -243,6 +243,7 @@ def test_no_route_can_send_a_reply_or_a_payment(client):
     assert paths == {
         ("POST", "/tickets/triage"), ("POST", "/tickets"), ("GET", "/tickets/{ticket_id}"),
         ("POST", "/tickets/{ticket_id}/messages"), ("POST", "/tickets/{ticket_id}/review"),
+        ("POST", "/tickets/{ticket_id}/policy-reply"),  # Returns a suggestion. Sends nothing.
     }
 
 
