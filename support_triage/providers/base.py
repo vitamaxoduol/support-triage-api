@@ -1,7 +1,7 @@
 """What every provider offers, and the only error it may raise."""
 
 from collections.abc import Sequence
-from typing import Protocol
+from typing import Literal, Protocol
 
 from support_triage.schemas import CustomerMessage, PolicyText
 
@@ -25,5 +25,6 @@ class TriageProvider(Protocol):
     def generate_conversation(self, messages: Sequence[CustomerMessage]) -> str: ...
 
     def generate_policy_reply(
-        self, messages: Sequence[CustomerMessage], policies: Sequence[PolicyText]
+        self, messages: Sequence[CustomerMessage], policies: Sequence[PolicyText],
+        language: Literal["en", "sw"] | None,
     ) -> str: ...

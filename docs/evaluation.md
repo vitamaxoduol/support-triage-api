@@ -264,7 +264,42 @@ already been changed after seeing these test questions, so 31/32 is not a clean 
 result. No fluent speaker has reviewed the Kiswahili replies. The run made 52 calls: three
 failed because Gemini was busy and were repeated.
 
-To rebuild the table without calls: `python -m support_triage.policies replies`.
+### Fixing the wording
+
+The prompt was changed twice, and the same 60 questions were run again each time:
+
+- `policy-reply-v2` asks for "you", the customer's language, no promises and any safety
+  warning. A new staff warning, `draft_wrong_language`, compares common words.
+- `policy-reply-v3` lets Python detect the language and adds only that language's rule.
+
+| All 60 questions | v1 | v2 | v3 |
+|---|---|---|---|
+| Quoted the right section, development | 13/14 | 13/14 | 14/14 |
+| Quoted the right section, test | **31/32** | 30/32 | 28/32 |
+| Declined, when no policy applies | 14/14 | 14/14 | 14/14 |
+| Replies in the wrong language | 1 | 3 | **0** |
+| Replies about "the customer" | 12 | 2 | **1** |
+| Promises that staff will call | 1 | 0 | 0 |
+
+**The application uses v3.** Its replies need less rewriting, but it declines more questions
+that a policy covers. When it declines, staff still see the policies that were found.
+
+Claude read all the replies. What remains in v3:
+
+- **Wrongly declined:** `test-05` (nothing received by the 20th), `test-08` (half the
+  amount), `test-14` (does signing up guarantee help?) and `test-20` (the search miss).
+- **An added detail:** `test-19` tells a customer who cannot travel to go to the desk
+  together with the other person. The policy says only that both sign a form there. The
+  Python checks cannot catch this, so staff must compare the draft with the quoted policy.
+- **Kiswahili slips:** `dev-09` and `dev-10` still use "he/she" forms, and `test-29` has a
+  grammar mistake.
+
+These questions guided the changes, so v2 and v3 are not held-out results. Each version ran
+once, so differences of a few questions may be chance. The later runs made 51 and 57 calls,
+including retries when Gemini was busy.
+
+To rebuild the v3 table without calls: `python -m support_triage.policies replies`. The
+saved replies for all three versions are in `evaluation/results/`.
 
 ## Results on Claude Haiku 5.5, 2026-12-30
 

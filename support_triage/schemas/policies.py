@@ -1,6 +1,6 @@
 """Policy sections and replies that cite them."""
 
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, model_validator
@@ -48,6 +48,10 @@ class PolicyReplyOutput(BaseModel):
         return self
 
 
+# The language check is used for policy replies only, so routing reasons do not include it.
+PolicyReplyWarning = ReviewReason | Literal["draft_wrong_language"]
+
+
 class PolicySectionMatch(PolicyText):
     score: float
 
@@ -61,4 +65,4 @@ class PolicyReply(BaseModel):
     draft_reply: str | None
     citations: list[PolicyCitation]
     sections: list[PolicySectionMatch]  # The policies that were searched up, best first.
-    draft_warnings: list[ReviewReason]
+    draft_warnings: list[PolicyReplyWarning]

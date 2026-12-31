@@ -4,6 +4,7 @@ from support_triage.schemas.policies import (
     PolicyCitation,
     PolicyReply,
     PolicyReplyOutput,
+    PolicyReplyWarning,
     PolicySectionMatch,
     PolicyText,
 )
@@ -68,6 +69,7 @@ __all__ = [
     "PolicyName",
     "PolicyReply",
     "PolicyReplyOutput",
+    "PolicyReplyWarning",
     "PolicySectionMatch",
     "PolicyText",
     "QUEUES",
