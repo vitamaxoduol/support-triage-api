@@ -135,6 +135,15 @@ def test_review_is_decided_separately_from_the_queue(
     assert body["review_required"] is bool(reasons)
 
 
+def test_suspected_account_misuse_is_reviewed_in_the_same_queue(client, provider, output):
+    output.update(category="account_access", review_signals=[],
+                  summary="The customer suspects someone else is using their account.")
+    provider.generate_community.return_value = json.dumps(output)
+    body = post(client).json()
+    assert body["assigned_queue"] == "account-support"
+    assert (body["review_required"], body["review_reasons"]) == (True, ["account_security"])
+
+
 @pytest.mark.parametrize(
     "change",
     [
