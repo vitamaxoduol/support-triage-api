@@ -152,6 +152,7 @@ these reasons, so a disputed payment still goes to the payments specialists:
 | `payment_dispute` | The model signals money missing, late or wrong |
 | `payment_enquiry` | Any other `payment_issue`, so a missed dispute is still reviewed |
 | `account_change_request` | The model signals a request to change account details |
+| `account_security` | The customer's words, or the model's English summary, say that someone else may have the account or PIN |
 | `unclear_request` | The category is `unclear` |
 | `language_unknown` | The language is `unknown` |
 | `draft_claims_action`, `draft_requests_secret`, `draft_has_placeholder` | See [draft checks](#draft-checks) |
@@ -159,7 +160,8 @@ these reasons, so a disputed payment still goes to the payments specialists:
 `review_required: false` does not permit sending a draft automatically. Every
 draft is for staff, who decide eligibility, payments and account changes.
 Account change requests depend on the model noticing them; there is no fallback
-rule for a missed one.
+rule for a missed one. `account_security` is a wording check in Python, so it can miss
+unusual wording or flag a harmless message.
 
 `/tickets/triage` takes one message and stores nothing. To keep a conversation,
 create a ticket with `"policy": "community"` as described next.

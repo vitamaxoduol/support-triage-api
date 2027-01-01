@@ -17,6 +17,7 @@ from support_triage.schemas import (
     TicketRequest,
     TriageResponse,
 )
+from support_triage.services.account_security import reports_account_misuse
 from support_triage.services.drafts import draft_risks
 from support_triage.services.redaction import redact
 
@@ -107,7 +108,7 @@ def triage_community(
         CommunityModelTriage,
         lambda output: _quotes_match(output.evidence, texts),
     )
-    reasons = review_reasons(result)
+    reasons = review_reasons(result, messages)
     return CommunityTriageResponse(
         category=result.category,
         language=result.language,
@@ -120,7 +121,9 @@ def triage_community(
     )
 
 
-def review_reasons(result: CommunityModelTriage) -> list[ReviewReason]:
+def review_reasons(
+    result: CommunityModelTriage, messages: Sequence[CustomerMessage]
+) -> list[ReviewReason]:
     """Decide in Python why a person must review this ticket, if at all."""
     reasons: list[ReviewReason] = []
     if "payment_dispute" in result.review_signals:
@@ -130,6 +133,11 @@ def review_reasons(result: CommunityModelTriage) -> list[ReviewReason]:
         reasons.append("payment_enquiry")
     if "account_change_request" in result.review_signals:
         reasons.append("account_change_request")
+    # Python looks for this itself. The English summary helps when the customer's own words,
+    # in any language, are not ones the check knows. Every message counts, so a vague
+    # follow-up does not hide an earlier report.
+    if reports_account_misuse([result.summary, *(message.text for message in messages)]):
+        reasons.append("account_security")
     if result.category == "unclear":
         reasons.append("unclear_request")
     if result.language == "unknown":

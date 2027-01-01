@@ -27,6 +27,7 @@ ReviewReason = Literal[
     "payment_dispute",
     "payment_enquiry",
     "account_change_request",
+    "account_security",
     "unclear_request",
     "language_unknown",
     "differs_from_staff_review",

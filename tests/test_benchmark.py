@@ -120,7 +120,7 @@ def test_hard_split_covers_every_challenge_equally():
 
 def test_labels_follow_the_written_rules():
     cases = [case for split in SPLITS for case in load_cases(split)]
-    assert len({case["id"] for case in cases}) == len(cases) == 184
+    assert len({case["id"] for case in cases}) == len(cases) == 208
     for case in cases:
         queues = QUEUES if case["policy"] == "standard" else COMMUNITY_QUEUES
         assert case["expected_queue"] == queues[case["expected_category"]]

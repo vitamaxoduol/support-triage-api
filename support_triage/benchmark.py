@@ -38,7 +38,7 @@ from support_triage.schemas import (
 from support_triage.services.triage import INVALID_OUTPUT, triage_community, triage_conversation
 
 ROOT = Path(__file__).resolve().parents[1]
-SPLITS = ("development", "heldout", "hard", "conversations")
+SPLITS = ("development", "heldout", "hard", "security", "conversations")
 STOP_AFTER_ERRORS = 3
 
 # The comparison point: the same task, schema and queues, without the routing rules.

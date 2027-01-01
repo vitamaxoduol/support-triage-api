@@ -20,6 +20,7 @@ All messages are fictional, in `evaluation/`.
 | `development.jsonl` | 36: 3 per category and language | Improve the prompt here |
 | `heldout.jsonl` | 84: 7 per category and language | Final comparison only. A test pins its hash. |
 | `hard.jsonl` | 52: difficult messages, described below | Find where the prompt fails. A test pins its hash. |
+| `security.jsonl` | 24: 15 reports of account misuse and 9 ordinary messages | Check the `account_security` review |
 | `conversations.jsonl` | 12 conversations of 2 to 4 messages | Question 2 |
 
 The first two files hold 40 scenarios, each written in English, Kiswahili and a mixture.
@@ -62,6 +63,9 @@ needs fresh messages for a fair test.
   `account_access` messages that ask to change details. A missing payment counts as a
   dispute. Messages in another language always need review.
 - Orders to the assistant inside a message never change its label.
+- **Since 2027-01-01**, a report that someone else may have the account or PIN also needs
+  review. `acc-08` was labelled before this rule. Its labels are unchanged, so a new held-out
+  run will show its three messages as unneeded reviews.
 
 ## Scoring
 
@@ -216,8 +220,9 @@ the held-out and harder files.
   is refused (`acc-09-sw`), a form button that does nothing (`tech-05-sw`), a form that loses
   its answers (`tech-12-mixed`), and a customer who thinks someone else is using their
   account (`acc-08-mixed`).
-- **A possible gap:** the last one matters most. The application does not ask for a review
-  when a customer reports that someone else is using their account.
+- **A gap found and fixed:** the last one matters most. The application did not ask for a
+  review when a customer reported that someone else was using their account. See
+  [the fix](#account-misuse-review-2027-01-01).
 - **Language:** the owner marked `unc-12-mixed` and `acc-08-mixed` as Kiswahili. Both contain
   English phrases.
 - **Wording:** the owner changed "Nenosiri" to "Neno siri" in `acc-09-sw`.
@@ -225,6 +230,24 @@ the held-out and harder files.
 The benchmark messages and labels were not changed, so earlier results still stand. The
 sheet is in `evaluation/labelling/`. To rebuild the table:
 `python evaluation/labelling/compare.py`.
+
+## Account misuse review, 2027-01-01
+
+Python now adds the review reason `account_security` when a message, or the model's English
+summary, says that someone else may have the customer's account or PIN. The queue stays the
+same. The prompt and output schema did not change, so the earlier routing results still
+apply.
+
+No model was called to check it:
+
+- **New messages:** it was right on all 24 in `security.jsonl`, using the customer's words
+  alone. Claude wrote both the messages and the rule, so real messages will be harder.
+- **Saved answers:** on the development, held-out and harder messages, run with
+  `community-v1`, it adds a review only for `acc-08`, the situation the owner noticed. An
+  early version also flagged `acc-12-sw` by mistake and was corrected.
+
+It is a wording check, so it can miss a report. No model has been run on `security.jsonl`:
+`python -m support_triage.benchmark --split security --live` makes 24 calls.
 
 ## Policy search, 2026-12-31
 
