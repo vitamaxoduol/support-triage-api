@@ -29,8 +29,8 @@ The three versions always share a split.
 scoring, and also wrote `community-v1`. The project owner then read the Kiswahili and
 mixed messages and approved them without changes. The owner also confirmed three debatable
 labels: a bare thank-you is `unclear`, "use my new line" is an account change, and being
-paid twice is a payment issue. Nobody has labelled the messages independently, so there is
-no agreement score.
+paid twice is a payment issue. The owner later labelled 24 messages themselves: see
+[the owner's labels](#the-owners-labels-2027-01-01).
 
 ### Harder messages
 
@@ -197,6 +197,34 @@ answered.
 - **Reading the gap.** It is four messages, one of them unanswered. Claude also wrote the
   messages, labels and prompt, which may favour it. The times are not a fair race, because
   Claude ran through Claude Code.
+
+## The owner's labels, 2027-01-01
+
+The project owner, a fluent Kiswahili speaker, labelled 24 Kiswahili and mixed messages from
+the held-out and harder files.
+
+| Label | The owner agreed with the benchmark |
+|---|---|
+| Queue | 24/24 |
+| Needs review | 20/24 |
+| Language | 22/24 |
+
+- **This is not an independent check.** The owner had already read and approved these
+  messages, and marked every answer as certain. It shows that one fluent person accepts the
+  queues, not how often strangers would agree.
+- **Review:** all four differences ask for more caution than the label: a new password that
+  is refused (`acc-09-sw`), a form button that does nothing (`tech-05-sw`), a form that loses
+  its answers (`tech-12-mixed`), and a customer who thinks someone else is using their
+  account (`acc-08-mixed`).
+- **A possible gap:** the last one matters most. The application does not ask for a review
+  when a customer reports that someone else is using their account.
+- **Language:** the owner marked `unc-12-mixed` and `acc-08-mixed` as Kiswahili. Both contain
+  English phrases.
+- **Wording:** the owner changed "Nenosiri" to "Neno siri" in `acc-09-sw`.
+
+The benchmark messages and labels were not changed, so earlier results still stand. The
+sheet is in `evaluation/labelling/`. To rebuild the table:
+`python evaluation/labelling/compare.py`.
 
 ## Policy search, 2026-12-31
 
