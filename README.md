@@ -185,6 +185,7 @@ Replay the four-message example, a control ticket, and a delayed model reply:
 ```bash
 python -m support_triage.demo          # simulated replies, no Gemini calls
 python -m support_triage.demo --live   # 6 Gemini calls
+python -m support_triage.demo_video    # five short scenes with saved Gemini answers
 ```
 
 The same flow over HTTP, with the server running:

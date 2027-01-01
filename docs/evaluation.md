@@ -115,6 +115,9 @@ to repair counts as unusable, so no case gets a second chance.
 - **A model judged on its own family's writing.** Claude wrote the messages, labels and
   prompt, and Claude Haiku answered them. That may favour it.
 - **One run per case.** Model answers vary between runs.
+- **A guess seen outside the benchmark.** While preparing the demo on 2027-01-01, Gemini was
+  given only "Any update?" under the community policy. It assumed a payment the customer had
+  not mentioned and chose payments support. Python still required a staff review.
 - **Invented difficulty.** The held-out messages have few typos, little slang and no
   personal data. `hard.jsonl` adds these, but as Claude imagines them.
 - Nothing here measures time saved, people served or accuracy with real customers.
@@ -214,7 +217,8 @@ the held-out and harder files.
 | Language | 22/24 |
 
 - **This is not an independent check.** The owner had already read and approved these
-  messages, and marked every answer as certain. It shows that one fluent person accepts the
+  messages, and marked every answer as certain. They did not look at the saved labels until
+  the sheet was filled in. It shows that one fluent person accepts the
   queues, not how often strangers would agree.
 - **Review:** all four differences ask for more caution than the label: a new password that
   is refused (`acc-09-sw`), a form button that does nothing (`tech-05-sw`), a form that loses
